@@ -1,0 +1,17 @@
+{
+  "name": "رياض 101 - منصة الرياضيات التفاعلية",
+  "short_name": "رياض 101",
+  "description": "دروس وتدريبات واختبارات تجريبية لمقرر الرياضيات (رياض 101) للكليات التقنية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#14284B",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

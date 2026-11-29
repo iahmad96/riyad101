@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>رياض 101 | منصة الرياضيات التفاعلية</title>
+  <meta name="description" content="منصة تعليمية تفاعلية لمقرر الرياضيات (رياض 101) لمتدربي الكليات التقنية: دروس، تدريبات، اختبارات تجريبية، ومتابعة تقدم.">
+  <meta name="theme-color" content="#14284B" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1626" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script>
+    // تطبيق الوضع الليلي قبل الرسم لتفادي الوميض
+    try {
+      var s = JSON.parse(localStorage.getItem('riyad101:progress:v1') || '{}');
+      var t = (s.settings && s.settings.theme) || 'auto';
+      if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="btnBack" aria-label="رجوع" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <a class="brand" href="#/" aria-label="رياض 101 - الصفحة الرئيسية">
+      <span class="logo" aria-hidden="true">∑</span>
+      <span class="brand-t"><b>رياض 101</b><small>الرياضيات للكليات التقنية</small></span>
+    </a>
+    <form class="search" id="searchForm" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="searchInput" type="search" placeholder="ابحث عن درس، قانون، مفهوم…" aria-label="بحث" autocomplete="off">
+    </form>
+    <a class="icon-btn only-mobile" href="#/search" aria-label="بحث"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a>
+    <button class="icon-btn" id="btnTheme" aria-label="تبديل الوضع الليلي" title="الوضع الليلي">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+    <nav class="sidenav" id="sidenav" aria-label="الأقسام"></nav>
+    <main id="main" tabindex="-1">
+      <div class="loading" role="status">جارٍ التحميل…</div>
+    </main>
+  </div>
+
+  <nav class="bottomnav" id="bottomnav" aria-label="التنقل السريع"></nav>
+  <noscript><p style="padding:2rem;text-align:center">هذه المنصة تحتاج إلى تفعيل JavaScript في المتصفح.</p></noscript>
+</body>
+</html>

@@ -18,6 +18,8 @@ export function render(el, [topic]) {
       <button type="button" class="btn btn-primary" id="diag">${d ? 'إعادة الاختبار التشخيصي' : 'ابدأ الاختبار التشخيصي'}</button>
     </div>
     <div id="diagBox"></div>
+    ${d?.per ? `<div class="card"><h2>نتيجتك في كل مهارة</h2><div class="grid g2">${FOUNDATION.map(f => { const p = d.per[f.id] || { c: 0, t: 2 }; const ok = p.c === p.t; return `<div class="row"><span>${ok ? '✅' : '❌'}</span><b>${esc(f.title)}</b><span class="spacer"></span><span class="${ok ? '' : 'muted'}">${p.c} من ${p.t}</span></div>`; }).join('')}</div>
+      <p class="muted small" style="margin-top:8px">الأسئلة التي أخطأت فيها محفوظة في <a href="#/mistakes">دفتر الأخطاء</a>.</p></div>` : ''}
     ${d?.path?.length ? `<div class="card"><h2>مسارك العلاجي المقترح</h2><ol>${d.path.map(id => { const f = FOUNDATION.find(x => x.id === id); return `<li><a href="#/foundation/${id}">${esc(f.title)}</a> <span class="muted small">— تعتمد عليها: ${dependents(id).slice(0, 3).map(l => esc(l.title)).join('، ') || 'عدة دروس'}</span></li>`; }).join('')}</ol></div>` : ''}
     <h2>المهارات الأساسية</h2>
     <div class="grid g2">${FOUNDATION.map(f => { const m = store.mastery(f.id); return `
@@ -28,17 +30,21 @@ export function render(el, [topic]) {
 
   el.querySelector('#diag').addEventListener('click', () => {
     const qs = shuffle(FOUNDATION.flatMap(f => [makeQ(f.id, 1), makeQ(f.id, 2)]));
-    const per = {};
     el.querySelector('.card').hidden = true;
-    runSession(el.querySelector('#diagBox'), qs, {
+    const opts = {
       title: 'الاختبار التشخيصي', mode: 'practice',
-      onAnswer: (q, ok) => { (per[q.skill] ||= { c: 0, t: 0 }); per[q.skill].t++; if (ok) per[q.skill].c++; },
       onFinish: r => {
+        if (r.total !== qs.length) return; // جلسة «إعادة التدريب على الأخطاء» لا تغيّر نتيجة التشخيص
+        // السؤال غير المُجاب يُحسب خطأ في تحديد المسار
+        const per = {};
+        r.items.forEach(it => { (per[it.skill] ||= { c: 0, t: 0 }); per[it.skill].t++; if (it.ok === true) per[it.skill].c++; });
         const path = FOUNDATION.map(f => f.id).filter(id => !per[id] || per[id].c < per[id].t);
         store.setDiagnostic({ date: Date.now(), score: r.correct, total: r.total, per, path });
-        setTimeout(() => { location.hash = '#/foundation?r=' + Date.now(); }, 50);
+        opts.backHref = '#/foundation?r=' + Date.now();
+        opts.backLabel = 'عرض نتيجتي في كل مهارة ومساري العلاجي';
       }
-    });
+    };
+    runSession(el.querySelector('#diagBox'), qs, opts);
   });
 }
 

@@ -40,7 +40,16 @@ export function runSession(el, qs, opts = {}) {
       onSimilar: () => { const n = similar(qq); if (qq.reviewKey) n.reviewKey = qq.reviewKey; qs[i] = n; mount(n); }
     });
     mount(q);
-    el.querySelector('[data-nav=next]').addEventListener('click', () => { if (i < qs.length - 1) { i++; show(); } else finish(); });
+    let warned = false;
+    el.querySelector('[data-nav=next]').addEventListener('click', () => {
+      // تنبيه إن اختار المتدرب إجابة ولم يضغط «تحقق» (السؤال يُحسب غير مُجاب)
+      if (res[i] === null && !warned) {
+        warned = true;
+        slot.insertAdjacentHTML('beforeend', '<div class="fb fb-warn" style="margin-top:8px">لم تتحقق من إجابتك بعد، لذلك لن يُحسب هذا السؤال. اضغط «تحقق» أولًا، أو اضغط «التالي» مرة أخرى لتخطيه.</div>');
+        return;
+      }
+      if (i < qs.length - 1) { i++; show(); } else finish();
+    });
     el.querySelector('[data-nav=prev]')?.addEventListener('click', () => { i--; show(); });
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -51,17 +60,18 @@ export function runSession(el, qs, opts = {}) {
     const wrong = qs.filter((_, k) => res[k] === false);
     const skipped = qs.filter((_, k) => res[k] === null);
     const pct = qs.length ? Math.round((correct / qs.length) * 100) : 0;
-    opts.onFinish?.({ correct, total: qs.length, answered, pct, wrong });
+    opts.onFinish?.({ correct, total: qs.length, answered, pct, wrong, skipped, items: qs.map((q, k) => ({ skill: q.skill, ok: res[k] })) });
     el.innerHTML = `
       <div class="card">
         <div class="result-hero"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
           <div><h2>انتهى التدريب</h2><p>إجابات صحيحة من المحاولة الأولى: <b>${correct}</b> من ${qs.length}${skipped.length ? ` · لم تُجب عن ${skipped.length}` : ''}</p></div></div>
         ${wrong.length ? `<h3 style="margin-top:12px">الأسئلة التي أخطأت فيها</h3><ul>${wrong.map(q => `<li>${esc(q.skillName || '')}: ${md(String(q.prompt).slice(0, 140))}</li>`).join('')}</ul>
-          <p class="muted small">سُجلت هذه الأسئلة في دفتر الأخطاء وستعود إليك للمراجعة بالتكرار المتباعد.</p>` : '<p>ممتاز! لا توجد أخطاء.</p>'}
+          <p class="muted small">سُجلت هذه الأسئلة في دفتر الأخطاء وستعود إليك للمراجعة بالتكرار المتباعد.</p>` : (skipped.length ? '' : '<p>ممتاز! لا توجد أخطاء.</p>')}
+        ${skipped.length ? `<h3 style="margin-top:12px">أسئلة لم تُحسب (لم تضغط «تحقق»)</h3><ul>${skipped.map(q => `<li>${esc(q.skillName || '')}: ${md(String(q.prompt).slice(0, 140))}</li>`).join('')}</ul>` : ''}
         <div class="row" style="margin-top:12px">
           ${wrong.length ? '<button type="button" class="btn btn-green" data-act="retry">إعادة التدريب على الأخطاء بأسئلة مشابهة</button>' : ''}
           ${opts.restart ? '<button type="button" class="btn" data-act="again">تدريب جديد</button>' : ''}
-          ${opts.backHref ? `<a class="btn btn-ghost" href="${opts.backHref}">رجوع</a>` : ''}
+          ${opts.backHref ? `<a class="btn ${opts.backLabel ? 'btn-primary' : 'btn-ghost'}" href="${opts.backHref}">${esc(opts.backLabel || 'رجوع')}</a>` : ''}
         </div>
       </div>`;
     el.querySelector('[data-act=retry]')?.addEventListener('click', () => runSession(el, wrong.map(similar), { ...opts, title: 'إعادة التدريب على الأخطاء' }));

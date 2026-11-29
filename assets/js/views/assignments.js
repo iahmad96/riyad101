@@ -56,7 +56,7 @@ function show(box, model) {
     <div class="print-sheet card" id="sheet"></div>
     <div class="print-sheet card" id="key" hidden style="break-before:page"></div>`;
   const sheet = box.querySelector('#sheet'), key = box.querySelector('#key');
-  const header = (title) => `<div class="ph"><div class="row"><b>الرياضيات — رياض 101</b><span class="spacer"></span><span>${title}</span></div>
+  const header = (title) => `<div class="ph"><div class="row"><b>رياضيات 101</b><span class="spacer"></span><span>${title}</span></div>
     <div class="row small" style="margin-top:4px"><span>الوحدة ${u.n}: ${esc(u.title)}</span><span class="spacer"></span><span>نموذج ${model.no} · ${esc(model.date)}</span></div>
     <div class="row small print-only" style="margin-top:8px;gap:30px"><span>اسم المتدرب: ......................................</span><span>الرقم التدريبي: ....................</span></div>
     <p class="small muted" style="margin:6px 0 0">نموذج تدريبي وليس الواجب الرسمي إلا إذا اعتمده المدرب.</p></div>`;

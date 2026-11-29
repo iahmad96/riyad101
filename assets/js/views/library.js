@@ -79,7 +79,7 @@ export function render(el, _, params) {
     if (tab === 'print') {
       const us = COURSE.units.filter(u => !unit || u.id === unit);
       box.innerHTML = `<div class="no-print row" style="margin-bottom:10px"><button type="button" class="btn btn-primary" id="pr">${icon('doc')} طباعة ورقة المراجعة / حفظ PDF</button><span class="muted small">اختر وحدة من القائمة أعلاه لطباعة ورقة واحدة، أو اترك «كل الوحدات».</span></div>
-        <div class="print-sheet card">${us.map(u => `<div class="ph"><b>ورقة مراجعة — رياض 101 — الوحدة ${u.n}: ${esc(u.title)}</b></div>
+        <div class="print-sheet card">${us.map(u => `<div class="ph"><b>ورقة مراجعة — رياضيات 101 — الوحدة ${u.n}: ${esc(u.title)}</b></div>
           ${items.filter(i => i.unit === u.id && i.kind === 'law').map(i => `<div class="pq"><b>${md(i.title || '')}</b> <span class="muted small">(ص${i.page ?? ''})</span><div>${md(i.x)}</div></div>`).join('')}`).join('<div style="break-before:page"></div>')}</div>`;
       box.querySelector('#pr').addEventListener('click', () => window.print());
     }

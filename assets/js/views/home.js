@@ -22,7 +22,7 @@ export function render(el) {
     <section class="hero">
       <div class="ring" style="--p:${o.pct}" aria-label="نسبة التقدم ${o.pct}%"><span>${o.pct}%</span></div>
       <div style="min-width:0">
-        <h1>${esc(COURSE.title)} — ${esc(COURSE.code)}</h1>
+        <h1>${esc(COURSE.code)}</h1>
         <p>أكملت ${o.done} من ${o.total} درسًا (الإكمال يعني اجتياز الاختبار القصير بنسبة 70% فأكثر).</p>
         <a class="btn" href="#/lesson/${nx.id}">${icon('play')} ${S.lastLesson ? 'متابعة التعلم' : 'ابدأ التعلم'}: ${esc(nx.title)}</a>
       </div>

@@ -65,7 +65,7 @@ async function route() {
     main.innerHTML = '';
     cleanup = await mod.render(main, parts.slice(1), params);
     const t = main.querySelector('h1')?.textContent;
-    document.title = t ? `${t} | رياض 101` : 'رياض 101 | منصة الرياضيات التفاعلية';
+    document.title = t ? `${t} | رياضيات 101` : 'رياضيات 101 | منصة الرياضيات التفاعلية';
     if (!params.keepScroll) window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   } catch (e) {

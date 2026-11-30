@@ -3,7 +3,8 @@ import { store } from './core/store.js';
 import { icon } from './core/icons.js';
 import { $, esc } from './core/util.js';
 import { loadConfig, sectionHidden } from './core/config.js';
-import { gate } from './core/gate.js';
+import { gate, currentSection } from './core/gate.js';
+import { initStats, pageview, statEvent } from './core/stats.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 export const SECTIONS = [
@@ -67,6 +68,7 @@ async function route() {
     cleanup = await mod.render(main, parts.slice(1), params);
     const t = main.querySelector('h1')?.textContent;
     document.title = t ? `${t} | رياضيات 101` : 'رياضيات 101 | منصة الرياضيات التفاعلية';
+    pageview('/' + (pathPart || 'home'), t || 'الرئيسية');
     if (!params.keepScroll) window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
   } catch (e) {
@@ -89,7 +91,9 @@ function trackTime() {
 
 async function init() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  initStats();
   if (!(await gate())) return;
+  if (currentSection()) statEvent(`section-${currentSection()}`, `فتح المنصة — شعبة ${currentSection()}`);
   await loadConfig();
   buildNav();
   applyTheme(store.state.settings.theme || 'auto');

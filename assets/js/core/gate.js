@@ -68,6 +68,7 @@ export async function gate() {
       const h = await sha(`riyad101:${sec}:${pw}`);
       if (SECTIONS[sec] && SECTIONS[sec] === h) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
+        import('./stats.js').then(m => m.statEvent(`login-section-${sec}`, `تسجيل دخول جديد — شعبة ${sec}`)).catch(() => {});
         box.remove();
         hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });
         resolve(true);

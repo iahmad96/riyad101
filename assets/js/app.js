@@ -3,6 +3,7 @@ import { store } from './core/store.js';
 import { icon } from './core/icons.js';
 import { $, esc } from './core/util.js';
 import { loadConfig, sectionHidden } from './core/config.js';
+import { gate } from './core/gate.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 export const SECTIONS = [
@@ -87,6 +88,8 @@ function trackTime() {
 }
 
 async function init() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!(await gate())) return;
   await loadConfig();
   buildNav();
   applyTheme(store.state.settings.theme || 'auto');
@@ -102,6 +105,5 @@ async function init() {
   if (!window.katex) await new Promise(r => { const s = document.querySelector('script[src*="katex"]'); s.addEventListener('load', r, { once: true }); setTimeout(r, 4000); });
   await route();
   trackTime();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();

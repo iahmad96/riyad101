@@ -1,7 +1,7 @@
 // عامل الخدمة: يجعل المنصة تعمل دون اتصال بعد الزيارة الأولى ويقلل استهلاك البيانات
 // الاستراتيجية: ملفات الموقع «من الذاكرة ثم التحديث بالخلفية»، وإعدادات المدرب «من الشبكة أولًا».
-const VERSION = 'riyad101-v3';
-const CORE = ['./', './index.html', './assets/css/app.css', './assets/js/app.js', './vendor/katex/katex.min.js', './vendor/katex/katex.min.css', './manifest.webmanifest', './assets/icons/icon-192.png'];
+const VERSION = 'riyad101-v4';
+const CORE = ['./', './index.html', './assets/css/app.css', './assets/js/app.js', './assets/js/core/gate.js', './vendor/katex/katex.min.js', './vendor/katex/katex.min.css', './manifest.webmanifest', './assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

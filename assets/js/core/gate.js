@@ -1,0 +1,79 @@
+// بوابة الدخول: كلمة مرور لكل شعبة + تاريخ انتهاء للمنصة
+// ملاحظة: هذه حماية رادعة (تمنع الانتشار العشوائي) وليست حماية أمنية كاملة.
+// لتغيير كلمة مرور شعبة: استبدل البصمة (hash) الخاصة بها. يُطلب من طلاب تلك الشعبة إدخال الكلمة الجديدة تلقائيًا.
+
+export const EXPIRES = new Date('2027-01-06T23:59:59+03:00'); // نهاية يوم 6 يناير 2027 بتوقيت السعودية
+
+const SECTIONS = {
+  "25": "efb58cd866c701aeb8209eb672da088bfba57975b850a4ad8279a135c4ab20df",
+  "27": "446ccaae8a633a10c09ea116b7cfa31aa7b8aca07fd9cea435dc76c547e6af1d",
+  "28": "11bf97c9da22690ff851d0d98aa8f411171052580b52175af7e39208901a53dc",
+  "29": "568a237777a2e1c8d0c161351402248a9eaf42b08f79474e070096b09a4c6eca",
+  "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be"
+};
+
+const KEY = 'riyad101:access:v1';
+
+async function sha(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function saved() {
+  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+}
+
+export function currentSection() { return saved()?.section || null; }
+
+const shell = inner => `<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <div class="card" style="max-width:420px;width:100%;text-align:center">
+    <div style="font-size:42px;font-weight:700;color:var(--accent,#2e7d5b)">∑</div>
+    <h1 style="margin:4px 0 2px">رياضيات 101</h1>
+    <p class="muted small" style="margin-top:0">الرياضيات للكليات التقنية</p>${inner}</div></div>`;
+
+/** يعيد true إذا سُمح بالدخول، وإلا يعرض شاشة القفل وينتظر */
+export async function gate() {
+  const page = document.body;
+  if (Date.now() > EXPIRES.getTime()) {
+    page.innerHTML = shell('<h2>انتهت صلاحية المنصة</h2><p>انتهت فترة إتاحة المنصة لهذا الفصل التدريبي. تواصل مع مدرب المقرر.</p>');
+    return false;
+  }
+  const s = saved();
+  if (s && SECTIONS[s.section] === s.hash) return true;
+
+  const hidden = [...page.children];
+  hidden.forEach(c => { c.dataset.gateHidden = c.hidden ? '1' : ''; c.hidden = true; });
+  const box = document.createElement('div');
+  box.innerHTML = shell(`
+    <form id="gateForm" style="text-align:right;margin-top:12px">
+      ${s ? '<div class="fb fb-warn" style="margin-bottom:10px">تغيّرت كلمة مرور شعبتك. اطلب الكلمة الجديدة من المدرب.</div>' : ''}
+      <label class="small"><b>الشعبة</b></label>
+      <select id="gSec" class="ans-in" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit" required>
+        <option value="">اختر شعبتك</option>
+        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>شعبة ${k}</option>`).join('')}
+      </select>
+      <label class="small"><b>كلمة المرور</b></label>
+      <input id="gPw" class="ans-in" type="password" inputmode="numeric" autocomplete="off" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit;direction:ltr;text-align:center" required>
+      <div id="gMsg"></div>
+      <button class="btn btn-primary" style="width:100%" type="submit">دخول</button>
+      <p class="muted small" style="margin-top:12px;text-align:center">كلمة المرور خاصة بشعبتك، لا تشاركها مع غيرك.</p>
+    </form>`);
+  page.appendChild(box);
+
+  return new Promise(resolve => {
+    box.querySelector('#gateForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const sec = box.querySelector('#gSec').value;
+      const pw = box.querySelector('#gPw').value.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const h = await sha(`riyad101:${sec}:${pw}`);
+      if (SECTIONS[sec] && SECTIONS[sec] === h) {
+        localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
+        box.remove();
+        hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });
+        resolve(true);
+      } else {
+        box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">كلمة المرور غير صحيحة لهذه الشعبة.</div>';
+      }
+    });
+  });
+}

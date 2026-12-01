@@ -19,12 +19,13 @@ export const SECTIONS = [
   ['mistakes', 'دفتر الأخطاء', 'alert', 'mistakes', true],
   ['plan', 'خطة المذاكرة', 'calendar', 'plan', true],
   ['progress', 'تقدمي', 'chart', 'progress'],
+  ['enrich', 'إثراء: قصة الرياضيات', 'star', 'enrich', true],
   ['admin', 'لوحة المدرب', 'shield', 'admin']
 ];
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 

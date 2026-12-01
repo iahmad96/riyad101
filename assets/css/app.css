@@ -359,3 +359,14 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 .modal-back { position: fixed; inset: 0; z-index: 60; background: rgba(10, 18, 34, .45); display: grid; place-items: center; padding: 16px; }
 .modal { background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 18px; max-width: 420px; width: 100%; box-shadow: var(--shadow); }
 .btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* قسم الإثراء */
+.enr-time { list-style: none; margin: 0; padding: 0; position: relative; }
+.enr-time::before { content: ''; position: absolute; inset-inline-start: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--green-soft); }
+.enr-time li { position: relative; padding-inline-start: 28px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 2px; }
+.enr-time li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--surface); }
+.enr-time b { color: var(--green); font-size: .88rem; }
+.enr-time span { line-height: 1.8; }
+.enr-use { background: var(--green-soft); border-radius: 12px; padding: 12px 14px; }
+.enr-use b { display: block; margin-bottom: 4px; }
+.enr-use p { margin: 0; line-height: 1.8; font-size: .93rem; }

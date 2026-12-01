@@ -91,7 +91,13 @@ function trackTime() {
 }
 
 async function init() {
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // عند وصول نسخة جديدة من المنصة: إعادة تحميل الصفحة مرة واحدة تلقائيًا
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  }
   initStats();
   if (!(await gate())) return;
   if (currentSection()) statEvent(`section-${currentSection()}`, `فتح المنصة — شعبة ${currentSection()}`);

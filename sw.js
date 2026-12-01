@@ -1,6 +1,7 @@
 // عامل الخدمة: يجعل المنصة تعمل دون اتصال بعد الزيارة الأولى ويقلل استهلاك البيانات
-// الاستراتيجية: ملفات الموقع «من الذاكرة ثم التحديث بالخلفية»، وإعدادات المدرب «من الشبكة أولًا».
-const VERSION = 'riyad101-v6';
+// الاستراتيجية: صفحات وبرمجيات ومحتوى المنصة «من الشبكة أولًا» (حتى تصل التحديثات فورًا) مع الرجوع للذاكرة بدون إنترنت،
+// والمكتبات والخطوط والأيقونات «من الذاكرة» لأنها لا تتغير.
+const VERSION = 'riyad101-v7';
 const CORE = ['./', './index.html', './assets/css/app.css', './assets/js/app.js', './assets/js/core/gate.js', './vendor/katex/katex.min.js', './vendor/katex/katex.min.css', './manifest.webmanifest', './assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -16,15 +17,28 @@ self.addEventListener('fetch', e => {
   const sameOrigin = url.origin === location.origin;
   const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !isFont) return;
-  // إعدادات المدرب: الشبكة أولًا حتى تصل التحديثات فورًا
-  if (url.pathname.endsWith('/content/overrides.json')) {
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return r; }).catch(() => caches.match(req)));
+  const stable = !sameOrigin || url.pathname.includes('/vendor/') || url.pathname.includes('/assets/icons/');
+  if (stable) {
+    // ملفات ثابتة: من الذاكرة، وإن لم توجد فمن الشبكة
+    e.respondWith(caches.open(VERSION).then(async c => {
+      const cached = await c.match(req);
+      if (cached) return cached;
+      const r = await fetch(req);
+      if (r.ok || r.type === 'opaque') c.put(req, r.clone());
+      return r;
+    }));
     return;
   }
-  // باقي الملفات: من الذاكرة فورًا مع تحديثها في الخلفية
+  // ملفات المنصة: الشبكة أولًا (بمهلة 4 ثوانٍ)، ثم الذاكرة عند انقطاع الإنترنت
   e.respondWith(caches.open(VERSION).then(async c => {
-    const cached = await c.match(req);
-    const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => cached);
-    return cached || net;
+    try {
+      const r = await Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+      if (r.ok) c.put(req, r.clone());
+      return r;
+    } catch {
+      const cached = await c.match(req);
+      if (cached) return cached;
+      return fetch(req);
+    }
   }));
 });

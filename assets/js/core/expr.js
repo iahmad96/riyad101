@@ -15,7 +15,8 @@ export function normalize(s) {
     .replace(/\*\*/g, '^')
     .replace(/sqrt/gi, '√')
     .replace(/\s+/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/pi/g, 'π');
 }
 
 function tokenize(s) {
@@ -29,7 +30,7 @@ function tokenize(s) {
       if ((t.match(/\./g) || []).length > 1) throw new Error('رقم غير صالح');
       out.push({ k: 'num', v: parseFloat(t) }); i = j; continue;
     }
-    if (c === 'π') { out.push({ k: 'num', v: Math.PI }); i++; continue; }
+    if (c === 'π') { out.push({ k: 'num', v: Math.PI, pi: true }); i++; continue; }
     if (/[a-z]/.test(c)) { out.push({ k: 'var', v: c }); i++; continue; }
     if ('+-*/^()√'.includes(c)) { out.push({ k: c }); i++; continue; }
     if (c === '[' || c === '{') { out.push({ k: '(' }); i++; continue; }
@@ -40,7 +41,7 @@ function tokenize(s) {
   const res = [];
   for (let t = 0; t < out.length; t++) {
     const a = out[t - 1], b = out[t];
-    if (a && (a.k === 'num' || a.k === 'var' || a.k === ')') && (b.k === 'var' || b.k === '(' || b.k === '√' || (b.k === 'num' && a.k !== 'num'))) {
+    if (a && (a.k === 'num' || a.k === 'var' || a.k === ')') && (b.k === 'var' || b.k === '(' || b.k === '√' || (b.k === 'num' && (a.k !== 'num' || a.pi || b.pi)))) {
       res.push({ k: '*', implicit: true });
     }
     res.push(b);

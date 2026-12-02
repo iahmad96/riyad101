@@ -53,6 +53,18 @@ skill({
     }
     const r = rint(2, 20), useD = lv >= 2 && Math.random() < 0.5;
     const askA = Math.random() < 0.5;
+    if (isAssess()) {
+      // التقييم: الإجابة بدلالة π (بدون عمليات على الأعداد العشرية)
+      const k = askA ? r * r : 2 * r, UU = askA ? U2 : U1;
+      return {
+        prompt: `دائرة ${useD ? `طول قطرها $${2 * r}\\ ${U1}$` : `نصف قطرها $${r}\\ ${U1}$`} ، أوجد ${askA ? 'مساحتها' : 'محيطها'}. اكتب الإجابة بدلالة $\\pi$.`,
+        visual: FIG.circle(useD ? '' : r),
+        ans: { type: 'expr', value: `${k}*π`, show: `${k}\\pi\\ ${UU}`, ph: 'مثال: 25π' },
+        hints: [useD ? `نصف القطر = القطر ÷ 2 = ${r}` : (askA ? '$A = \\pi r^2$' : '$C = 2\\pi r$'), askA ? '$A = \\pi r^2$' : '$C = 2\\pi r$', 'اكتب الرمز π من لوحة الرموز ⌨ أو اكتب pi.'],
+        solution: [useD ? `$r = ${2 * r} \\div 2 = ${r}$` : `$r = ${r}$`, askA ? `$A = \\pi \\times ${r}^2 = ${k}\\pi\\ ${U2}$` : `$C = 2 \\times \\pi \\times ${r} = ${k}\\pi\\ ${U1}$`],
+        why: useD ? 'استخدام القطر مكان نصف القطر في القانون.' : 'الخلط بين $\\pi r^2$ و $2\\pi r$.'
+      };
+    }
     const v = askA ? PI * r * r : 2 * PI * r;
     return {
       prompt: `دائرة ${useD ? `طول قطرها $${2 * r}\\ ${U1}$` : `نصف قطرها $${r}\\ ${U1}$`} ، أوجد ${askA ? 'مساحتها' : 'محيطها'} (استخدم $\\pi \\approx 3.14$).`,
@@ -100,8 +112,13 @@ skill({
       const v = askV ? PI * r * r * h / 3 : PI * r * (l + r);
       return { prompt: `مخروط دائري قائم نصف قطر قاعدته $${r}\\ ${U1}$ وارتفاعه $${h}\\ ${U1}$ وطول مولده $${l}\\ ${U1}$ ، أوجد ${askV ? 'حجمه' : 'مساحته السطحية الكلية'} ($\\pi \\approx 3.14$).`, visual: FIG.cone(r, h, l), ans: piAns(v, askV ? U3 : U2), hints: [askV ? '$V = \\frac{1}{3}\\pi r^2 h$ (يستخدم الارتفاع)' : '$S.A = \\pi r(l + r)$ (يستخدم المولد)'], solution: [askV ? `$V = \\frac{1}{3} \\times 3.14 \\times ${r}^2 \\times ${h} = ${r2(v)}\\ ${U3}$` : `$S.A = 3.14 \\times ${r}(${l} + ${r}) = ${r2(v)}\\ ${U2}$`], why: 'استخدام المولد $l$ في قانون الحجم بدل الارتفاع $h$.' };
     }
+    if (kind === 'sphere' && isAssess()) {
+      // التقييم: حجم الكرة بدلالة π، ونصف القطر من مضاعفات 3 ليكون المعامل عددًا صحيحًا
+      const r = pick([3, 6, 9, 12]), k = 4 * r ** 3 / 3;
+      return { prompt: `كرة نصف قطرها $${r}\\ ${U1}$ ، أوجد حجمها. اكتب الإجابة بدلالة $\\pi$.`, visual: FIG.sphere(r), ans: { type: 'expr', value: `${k}*π`, show: `${k}\\pi\\ ${U3}`, ph: 'مثال: 36π' }, hints: ['$V = \\frac{4}{3}\\pi r^3$', `$${r}^3 = ${r ** 3}$ ، ثم اضرب في $\\frac{4}{3}$`, 'اكتب الرمز π من لوحة الرموز ⌨ أو اكتب pi.'], solution: [`$V = \\frac{4}{3} \\times \\pi \\times ${r}^3 = \\frac{4}{3} \\times ${r ** 3}\\pi = ${k}\\pi\\ ${U3}$`], why: 'الخلط بين $r^2$ و $r^3$، أو نسيان الضرب في $\\frac{4}{3}$.' };
+    }
     if (kind === 'sphere') {
-      const r = rint(2, 15), askV = isAssess() || Math.random() < 0.5;
+      const r = rint(2, 15), askV = Math.random() < 0.5;
       const v = askV ? 4 / 3 * PI * r ** 3 : 4 * PI * r * r;
       return { prompt: `كرة نصف قطرها $${r}\\ ${U1}$ ، أوجد ${askV ? 'حجمها' : 'مساحتها السطحية'} ($\\pi \\approx 3.14$).`, visual: FIG.sphere(r), ans: piAns(v, askV ? U3 : U2), hints: [askV ? '$V = \\frac{4}{3}\\pi r^3$' : '$S.A = 4\\pi r^2$'], solution: [askV ? `$V = \\frac{4}{3} \\times 3.14 \\times ${r}^3 = ${r2(v)}\\ ${U3}$` : `$S.A = 4 \\times 3.14 \\times ${r}^2 = ${r2(v)}\\ ${U2}$`], why: 'الخلط بين $r^2$ (المساحة) و $r^3$ (الحجم).' };
     }

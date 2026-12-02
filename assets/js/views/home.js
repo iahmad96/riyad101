@@ -1,3 +1,4 @@
+import { currentSection } from '../core/gate.js';
 import { COURSE, overall, unitProgress, nextLesson, weakSkills, store, esc, md, icon, pctBar, skillLink, lessonById } from './_shared.js';
 import { getConfig, sectionHidden } from '../core/config.js';
 import { today, fmtDate } from '../core/util.js';
@@ -11,7 +12,9 @@ export function render(el) {
   const weak = weakSkills(4);
   const due = store.dueMistakes().length;
   const dailyDone = S.daily?.date === today();
-  const ann = (cfg.announcements || []).slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  // الإعلان يظهر لشعبته فقط (إن حُددت شعب) وحتى تاريخ انتهائه (إن وُجد)
+  const sec = currentSection(), now = new Date().toISOString().slice(0, 10);
+  const ann = (cfg.announcements || []).filter(a => (!a.sections?.length || a.sections.includes(sec)) && (!a.until || now <= a.until)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   const tiles = [
     ['lab', 'مختبر الرياضيات', 'أدوات تفاعلية للتجربة', 'lab'], ['assignments', 'نماذج الواجبات', 'حل داخل الموقع أو اطبع', 'doc'],
     ['foundation', 'تأسيس الرياضيات', 'اختبار تشخيصي ومسار علاجي', 'base'], ['library', 'القوانين والملخصات', 'بطاقات مراجعة ومفضلة', 'sigma'],

@@ -8,6 +8,15 @@ export function skill(def) {
   SKILLS[def.id] = { levels: [1, 2, 3], found: [], ...def };
 }
 
+// ===== نطاق التقييم: يُفعَّل في التدريبات والواجبات والاختبارات، ويُعطَّل في الدروس والتأسيس =====
+import { ASSESS_SCOPE_ON, EXCLUDED_SKILLS, EXCLUDED_BOOK, ASSESS_NAMES } from '../../../content/scope.js';
+let ASSESS = false;
+export function setAssess(v) { ASSESS = !!v && ASSESS_SCOPE_ON; }
+export const isAssess = () => ASSESS;
+export const skillAllowed = id => !ASSESS || !EXCLUDED_SKILLS.includes(id);
+export const bookAllowed = entry => !ASSESS || (!EXCLUDED_SKILLS.includes(entry[3]) && !EXCLUDED_BOOK.includes(`${entry[0]}:${entry[1]}`));
+export const skillTitle = S => (ASSESS && ASSESS_NAMES[S.id]) || S.name;
+
 export function makeQ(id, level) {
   const S = SKILLS[id];
   if (!S) throw new Error('مهارة غير معروفة: ' + id);
@@ -17,7 +26,7 @@ export function makeQ(id, level) {
     const q = S.gen(lv);
     if (!q) continue;
     return {
-      key: `${id}:${uid()}`, gen: { skill: id, level: lv }, skill: id, skillName: S.name,
+      key: `${id}:${uid()}`, gen: { skill: id, level: lv }, skill: id, skillName: skillTitle(S),
       lesson: S.lesson, unit: S.unit, level: lv, levelName: LEVELS[lv], src: 'gen',
       hints: [], solution: [], ...q
     };

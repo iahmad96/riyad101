@@ -1,11 +1,11 @@
 // بنك الأسئلة: يجمع تمارين الحقيبة + المولدات + أسئلة المدرب المضافة
-import { SKILLS, makeQ } from './gen-core.js';
+import { SKILLS, makeQ, setAssess, isAssess, skillAllowed, bookAllowed, skillTitle } from './gen-core.js';
 import './gen-u1.js'; import './gen-u2.js'; import './gen-u3.js'; import './gen-u4.js'; import './gen-u5.js'; import './gen-u6.js'; import './gen-found.js';
 import { BOOK } from '../../../content/bookbank.js';
 import { shuffle, pick, LEVELS, LETTERS } from '../core/util.js';
 import { getConfig } from '../core/config.js';
 
-export { SKILLS, makeQ };
+export { SKILLS, makeQ, setAssess, isAssess, skillAllowed, bookAllowed, skillTitle };
 
 // تلميحات عامة لأسئلة الحقيبة (حسب المهارة)
 const METHOD = {
@@ -37,7 +37,7 @@ export function bookQ(entry, { shuffleOpts = true } = {}) {
   const okSet = [correct, ...alt];
   return {
     key: `book:${unit}:${n}`, id: `book:${unit}:${n}`, src: 'book', page, unit, n,
-    skill, skillName: S?.name, lesson: S?.lesson, level: 1, levelName: 'من الحقيبة',
+    skill, skillName: S ? skillTitle(S) : undefined, lesson: S?.lesson, level: 1, levelName: 'من الحقيبة',
     prompt, gen: S ? { skill, level: 2 } : null,
     ans: { type: 'mcq', options: opts, correct: order.indexOf(correct), alt: order.map((o, i) => (okSet.includes(o) && o !== correct ? i : -1)).filter(i => i >= 0) },
     hints: METHOD[skill] || [],
@@ -47,8 +47,8 @@ export function bookQ(entry, { shuffleOpts = true } = {}) {
 }
 
 export const BOOK_ALL = BOOK;
-export function bookByUnit(unit) { return BOOK.filter(b => b[0] === unit); }
-export function bookBySkills(skills) { return BOOK.filter(b => skills.includes(b[3])); }
+export function bookByUnit(unit) { return BOOK.filter(b => b[0] === unit && bookAllowed(b)); }
+export function bookBySkills(skills) { return BOOK.filter(b => skills.includes(b[3]) && bookAllowed(b)); }
 
 // أسئلة يضيفها المدرب من لوحة التحكم (اختيار من متعدد)
 export function customQs() {
@@ -70,11 +70,11 @@ export function skillsOfLesson(lesson) { return Object.values(SKILLS).filter(s =
  */
 export function buildSet({ skills = [], units = [], count = 10, levels = [1, 2, 3], includeBook = true, bookShare = 0.3, types = null } = {}) {
   let sk = skills.length ? skills : units.flatMap(skillsOfUnit);
-  sk = sk.filter(s => SKILLS[s]);
+  sk = sk.filter(s => SKILLS[s] && skillAllowed(s));
   if (!sk.length) return [];
   const out = [];
   if (includeBook) {
-    let pool = BOOK.filter(b => sk.includes(b[3]) && (!units.length || units.includes(b[0])));
+    let pool = BOOK.filter(b => sk.includes(b[3]) && bookAllowed(b) && (!units.length || units.includes(b[0])));
     pool = shuffle(pool).slice(0, Math.round(count * bookShare));
     pool.forEach(b => out.push(bookQ(b)));
     const cq = customQs().filter(q => (q.skill && sk.includes(q.skill)) || (units.length && units.includes(q.unit)));

@@ -1,3 +1,5 @@
+import { EXCLUDED_SKILLS as EXCL0, ASSESS_SCOPE_ON } from '../../../content/scope.js';
+const EXCL = ASSESS_SCOPE_ON ? EXCL0 : [];
 import { ALL_LESSONS, FOUNDATION, SKILLS, esc, md } from './_shared.js';
 import { collectItems } from './library.js';
 import { TOOLS } from '../engine/visuals.js';
@@ -12,7 +14,7 @@ function build() {
   collectItems().forEach(i => INDEX.push({ type: i.kind === 'law' ? 'قانون' : 'تعريف', title: i.title, href: `#/lesson/${i.lesson.id}`, sub: i.lesson.title, text: i.title + ' ' + i.x, preview: i.x }));
   FOUNDATION.forEach(f => INDEX.push({ type: 'تأسيس', title: f.title, href: `#/foundation/${f.id}`, sub: 'تأسيس الرياضيات', text: f.title + ' ' + f.blocks.map(b => b.x).join(' ') }));
   Object.entries(TOOLS).forEach(([k, t]) => INDEX.push({ type: 'أداة', title: t.title, href: `#/lab/${k}`, sub: 'مختبر الرياضيات', text: t.title + ' ' + t.desc }));
-  Object.values(SKILLS).filter(s => s.unit !== 'found').forEach(s => INDEX.push({ type: 'تدريب', title: s.name, href: `#/practice?skill=${s.id}&unit=${s.unit}&lesson=${s.lesson}`, sub: 'تدريب على المهارة', text: s.name }));
+  Object.values(SKILLS).filter(s => s.unit !== 'found' && !EXCL.includes(s.id)).forEach(s => INDEX.push({ type: 'تدريب', title: s.name, href: `#/practice?skill=${s.id}&unit=${s.unit}&lesson=${s.lesson}`, sub: 'تدريب على المهارة', text: s.name }));
   INDEX.forEach(x => { x.n = norm(x.text); x.nt = norm(x.title); });
 }
 

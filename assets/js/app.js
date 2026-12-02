@@ -5,6 +5,7 @@ import { $, esc } from './core/util.js';
 import { loadConfig, sectionHidden } from './core/config.js';
 import { gate, currentSection } from './core/gate.js';
 import { initStats, pageview, statEvent } from './core/stats.js';
+import { setAssess } from './engine/gen-core.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 export const SECTIONS = [
@@ -63,6 +64,8 @@ async function route() {
   if (secDef && secDef[4] && sectionHidden(sec)) { main.innerHTML = `<div class="empty"><h2>هذا القسم غير متاح حاليًا</h2><p>قام المدرب بإخفائه مؤقتًا.</p><a class="btn" href="#/">العودة للرئيسية</a></div>`; return; }
   setActive(sec);
   try {
+    // نطاق التقييم: يُطبق في التدريبات والواجبات والاختبارات وخطة المذاكرة ودفتر الأخطاء فقط
+    setAssess(['practice', 'assignments', 'exams', 'plan', 'mistakes'].includes(view));
     const mod = await import(`./views/${view}.js`);
     const params = Object.fromEntries(new URLSearchParams(query));
     main.innerHTML = '';

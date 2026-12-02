@@ -1,5 +1,5 @@
 // مولدات أسئلة الوحدة السادسة: الهندسة المستوية والفراغية
-import { skill, mcq, rint, pick } from './gen-core.js';
+import { skill, mcq, rint, pick, isAssess } from './gen-core.js';
 import { FIG } from './figures.js';
 
 const U = 'u6';
@@ -12,7 +12,7 @@ skill({
   id: 'geo-quad', name: 'مساحة ومحيط الأشكال الرباعية', unit: U, lesson: 'u6-l1', found: ['f-mult'],
   gen(lv) {
     const u = pick(['cm', 'm']), U1 = unitOf(u), U2 = `${U1}^2`;
-    const shape = pick(lv === 1 ? ['square', 'rect'] : ['square', 'rect', 'para', 'rhombus', 'trap']);
+    const shape = isAssess() ? 'square' : pick(lv === 1 ? ['square', 'rect'] : ['square', 'rect', 'para', 'rhombus', 'trap']);
     const reverse = lv === 3;
     if (shape === 'square') {
       const s = rint(2, 15);
@@ -69,11 +69,11 @@ skill({
   id: 'geo-cube-cyl', name: 'المكعب ومتوازي المستطيلات والأسطوانة', unit: U, lesson: 'u6-l3', found: ['f-mult', 'f-pow'],
   gen(lv) {
     const U1 = '\\text{cm}', U2 = `${U1}^2`, U3 = `${U1}^3`;
-    const kind = pick(lv === 1 ? ['cube', 'cuboid'] : ['cube', 'cuboid', 'cyl', 'cyl']);
+    const kind = isAssess() ? 'cube' : pick(lv === 1 ? ['cube', 'cuboid'] : ['cube', 'cuboid', 'cyl', 'cyl']);
     if (kind === 'cube') {
       const l = rint(2, 12);
-      if (lv === 3) { const askV = Math.random() < 0.5; return askV ? { prompt: `مكعب حجمه $${l ** 3}\\ ${U3}$ ، أوجد طول حرفه.`, visual: FIG.cube('?'), ans: { type: 'num', value: l, show: `${l}\\ ${U1}` }, hints: ['$l = \\sqrt[3]{V}$'], solution: [`$l = \\sqrt[3]{${l ** 3}} = ${l}\\ ${U1}$`] } : { prompt: `مكعب مساحته السطحية $${6 * l * l}\\ ${U2}$ ، أوجد طول حرفه.`, visual: FIG.cube('?'), ans: { type: 'num', value: l, show: `${l}\\ ${U1}` }, hints: ['$6l^2 = S.A$ ، اقسم على 6 ثم خذ الجذر التربيعي.'], solution: [`$l^2 = ${6 * l * l} \\div 6 = ${l * l}$`, `$l = ${l}\\ ${U1}$`] }; }
-      const askV = Math.random() < 0.5;
+      if (lv === 3) { const askV = isAssess() || Math.random() < 0.5; return askV ? { prompt: `مكعب حجمه $${l ** 3}\\ ${U3}$ ، أوجد طول حرفه.`, visual: FIG.cube('?'), ans: { type: 'num', value: l, show: `${l}\\ ${U1}` }, hints: ['$l = \\sqrt[3]{V}$'], solution: [`$l = \\sqrt[3]{${l ** 3}} = ${l}\\ ${U1}$`] } : { prompt: `مكعب مساحته السطحية $${6 * l * l}\\ ${U2}$ ، أوجد طول حرفه.`, visual: FIG.cube('?'), ans: { type: 'num', value: l, show: `${l}\\ ${U1}` }, hints: ['$6l^2 = S.A$ ، اقسم على 6 ثم خذ الجذر التربيعي.'], solution: [`$l^2 = ${6 * l * l} \\div 6 = ${l * l}$`, `$l = ${l}\\ ${U1}$`] }; }
+      const askV = isAssess() || Math.random() < 0.5;
       return { prompt: `مكعب طول حرفه $${l}\\ ${U1}$ ، أوجد ${askV ? 'حجمه' : 'مساحته السطحية'}.`, visual: FIG.cube(l), ans: { type: 'num', value: askV ? l ** 3 : 6 * l * l, show: askV ? `${l ** 3}\\ ${U3}` : `${6 * l * l}\\ ${U2}` }, hints: [askV ? '$V = l^3$' : '$S.A = 6l^2$ (ستة أوجه مربعة)'], solution: [askV ? `$V = ${l}^3 = ${l ** 3}\\ ${U3}$` : `$S.A = 6 \\times ${l}^2 = ${6 * l * l}\\ ${U2}$`], why: 'الخلط بين $l^3$ و $3l$ أو بين $6l^2$ و $(6l)^2$.' };
     }
     if (kind === 'cuboid') {
@@ -93,7 +93,7 @@ skill({
   id: 'geo-cone-sphere', name: 'المخروط والكرة والبيضاوي', unit: U, lesson: 'u6-l4', found: ['f-pow', 'f-dec'], levels: [2, 3],
   gen(lv) {
     const U1 = '\\text{cm}', U2 = `${U1}^2`, U3 = `${U1}^3`;
-    const kind = pick(['cone', 'sphere', 'ell']);
+    const kind = isAssess() ? 'sphere' : pick(['cone', 'sphere', 'ell']);
     if (kind === 'cone') {
       const [r, h, l] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 5, 13]]);
       const askV = Math.random() < 0.5;
@@ -101,7 +101,7 @@ skill({
       return { prompt: `مخروط دائري قائم نصف قطر قاعدته $${r}\\ ${U1}$ وارتفاعه $${h}\\ ${U1}$ وطول مولده $${l}\\ ${U1}$ ، أوجد ${askV ? 'حجمه' : 'مساحته السطحية الكلية'} ($\\pi \\approx 3.14$).`, visual: FIG.cone(r, h, l), ans: piAns(v, askV ? U3 : U2), hints: [askV ? '$V = \\frac{1}{3}\\pi r^2 h$ (يستخدم الارتفاع)' : '$S.A = \\pi r(l + r)$ (يستخدم المولد)'], solution: [askV ? `$V = \\frac{1}{3} \\times 3.14 \\times ${r}^2 \\times ${h} = ${r2(v)}\\ ${U3}$` : `$S.A = 3.14 \\times ${r}(${l} + ${r}) = ${r2(v)}\\ ${U2}$`], why: 'استخدام المولد $l$ في قانون الحجم بدل الارتفاع $h$.' };
     }
     if (kind === 'sphere') {
-      const r = rint(2, 15), askV = Math.random() < 0.5;
+      const r = rint(2, 15), askV = isAssess() || Math.random() < 0.5;
       const v = askV ? 4 / 3 * PI * r ** 3 : 4 * PI * r * r;
       return { prompt: `كرة نصف قطرها $${r}\\ ${U1}$ ، أوجد ${askV ? 'حجمها' : 'مساحتها السطحية'} ($\\pi \\approx 3.14$).`, visual: FIG.sphere(r), ans: piAns(v, askV ? U3 : U2), hints: [askV ? '$V = \\frac{4}{3}\\pi r^3$' : '$S.A = 4\\pi r^2$'], solution: [askV ? `$V = \\frac{4}{3} \\times 3.14 \\times ${r}^3 = ${r2(v)}\\ ${U3}$` : `$S.A = 4 \\times 3.14 \\times ${r}^2 = ${r2(v)}\\ ${U2}$`], why: 'الخلط بين $r^2$ (المساحة) و $r^3$ (الحجم).' };
     }

@@ -1,5 +1,5 @@
 import { COURSE, ALL_LESSONS, lessonById, SKILLS, store, esc, nextLesson, weakSkills } from './_shared.js';
-import { buildSet, makeQ, bookQ, bookBySkills, bookByUnit, skillsOfUnit, customQs } from '../engine/bank.js';
+import { buildSet, makeQ, bookQ, bookBySkills, bookByUnit, skillsOfUnit, customQs, skillAllowed, skillTitle } from '../engine/bank.js';
 import { runSession } from '../engine/session.js';
 import { shuffle, today, LEVELS, pick, toast } from '../core/util.js';
 
@@ -45,8 +45,8 @@ export function render(el, _, params) {
   };
   const fillSkills = () => {
     const u = f.unit.value, l = f.lesson.value;
-    const sk = Object.values(SKILLS).filter(s => s.unit !== 'found' && (!u || s.unit === u) && (!l || s.lesson === l));
-    f.skill.innerHTML = `<option value="">كل المهارات</option>` + sk.map(s => `<option value="${s.id}" ${params.skill === s.id ? 'selected' : ''}>${esc(s.name)}${store.mastery(s.id) != null ? ` (${store.mastery(s.id)}%)` : ''}</option>`).join('');
+    const sk = Object.values(SKILLS).filter(s => s.unit !== 'found' && skillAllowed(s.id) && (!u || s.unit === u) && (!l || s.lesson === l));
+    f.skill.innerHTML = `<option value="">كل المهارات</option>` + sk.map(s => `<option value="${s.id}" ${params.skill === s.id ? 'selected' : ''}>${esc(skillTitle(s))}${store.mastery(s.id) != null ? ` (${store.mastery(s.id)}%)` : ''}</option>`).join('');
   };
   f.unit.addEventListener('change', fillLessons);
   f.lesson.addEventListener('change', fillSkills);
@@ -55,7 +55,8 @@ export function render(el, _, params) {
   f.addEventListener('submit', e => {
     e.preventDefault();
     const u = f.unit.value, l = f.lesson.value, s = f.skill.value, count = +f.count.value, type = f.type.value, src = f.src.value;
-    let skills = s ? [s] : Object.values(SKILLS).filter(x => x.unit !== 'found' && (!u || x.unit === u) && (!l || x.lesson === l)).map(x => x.id);
+    let skills = (s ? [s] : Object.values(SKILLS).filter(x => x.unit !== 'found' && (!u || x.unit === u) && (!l || x.lesson === l)).map(x => x.id)).filter(skillAllowed);
+    if (!skills.length) { toast('هذا الدرس خارج نطاق التدريبات والاختبارات. راجعه من صفحة الدرس.', 'bad'); return; }
     const levels = level === 'mix' ? [1, 2, 3] : [+level];
     let qs;
     if (src === 'book') {
@@ -77,8 +78,8 @@ export function render(el, _, params) {
 function startDaily(el) {
   const qs = [];
   const due = store.dueMistakes();
-  shuffle(due).slice(0, 2).forEach(m => { if (m.gen && SKILLS[m.gen.skill]) qs.push(makeQ(m.gen.skill, m.gen.level)); });
-  weakSkills(3).forEach(w => { if (qs.length < 4) qs.push(makeQ(w.id, 2)); });
+  shuffle(due.filter(m => m.gen && skillAllowed(m.gen.skill))).slice(0, 2).forEach(m => { if (m.gen && SKILLS[m.gen.skill]) qs.push(makeQ(m.gen.skill, m.gen.level)); });
+  weakSkills(6).filter(w => skillAllowed(w.id)).slice(0, 3).forEach(w => { if (qs.length < 4) qs.push(makeQ(w.id, 2)); });
   const nl = nextLesson();
   while (qs.length < 5) { const s = pick(nl.skills); qs.push(makeQ(s, qs.length < 3 ? 1 : 2)); }
   el.innerHTML = `<div class="page-head"><h1>التدريب اليومي</h1><p class="muted">مزيج من أخطائك المستحقة للمراجعة ومهاراتك الأضعف ودرس «${esc(nl.title)}».</p></div><div id="sess"></div>`;
@@ -89,10 +90,10 @@ function startDaily(el) {
 }
 
 function startWeak(el) {
-  const w = weakSkills(6);
+  const w = weakSkills(10).filter(x => skillAllowed(x.id)).slice(0, 6);
   if (!w.length) { el.innerHTML = '<div class="empty"><h2>لا توجد نقاط ضعف مسجلة</h2><p>حل بعض التدريبات أولًا لتحديد المهارات التي تحتاج إلى مراجعة.</p><a class="btn btn-primary" href="#/practice">التدريبات</a></div>'; return; }
   const qs = w.flatMap(x => [makeQ(x.id, 1), makeQ(x.id, 2)]).slice(0, 10);
-  el.innerHTML = `<div class="page-head"><h1>تدريب على نقاط الضعف</h1><p class="muted">${w.map(x => esc(x.s.name)).join('، ')}</p></div><div id="sess"></div>`;
+  el.innerHTML = `<div class="page-head"><h1>تدريب على نقاط الضعف</h1><p class="muted">${w.map(x => esc(skillTitle(x.s))).join('، ')}</p></div><div id="sess"></div>`;
   runSession(el.querySelector('#sess'), qs, { title: 'نقاط الضعف', backHref: '#/progress' });
 }
 

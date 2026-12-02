@@ -1,5 +1,5 @@
 // مولدات أسئلة الوحدة الثالثة: كثيرات الحدود
-import { skill, polyAns, mcq, rint, rnz, pick, shuffle, polyTex, polyStr, polyMul, polyAdd, polyEval, linTex, paren, termTex } from './gen-core.js';
+import { skill, polyAns, mcq, rint, rnz, pick, shuffle, polyTex, polyStr, polyMul, polyAdd, polyEval, linTex, paren, termTex, isAssess } from './gen-core.js';
 
 const U = 'u3';
 const gcdA = (...xs) => xs.reduce((a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; });
@@ -221,6 +221,7 @@ skill({
   gen(lv) {
     let m, n, p, q;
     if (lv <= 2) { m = 1; n = 1; p = rnz(-9, 9); q = rnz(-9, 9); if (lv === 1) { p = Math.abs(p); q = Math.abs(q); } }
+    else if (isAssess()) { m = 1; n = 1; do { p = rnz(-12, 12); q = rnz(-12, 12); } while (p + q === 0); } // التقييم: معامل x² = 1 فقط
     else {
       m = rint(2, 3); n = rint(1, 3); p = rnz(-5, 5); q = rnz(-5, 5);
       while (gcdA(m, p) !== 1 || gcdA(n, q) !== 1) { p = rnz(-5, 5); q = rnz(-5, 5); }

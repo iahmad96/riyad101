@@ -8,6 +8,8 @@ import { initStats, pageview, statEvent } from './core/stats.js';
 import { setAssess } from './engine/gen-core.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
+// أقسام شخصية للطالب (تقدمه وأخطاؤه وخطته) لا تظهر للمدرب
+export const STUDENT_ONLY = ['mistakes', 'plan', 'progress'];
 export const SECTIONS = [
   ['home', 'الرئيسية', 'home', 'home'],
   ['lessons', 'الدروس', 'book', 'lessons'],
@@ -32,8 +34,8 @@ const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس'
 
 function buildNav() {
   const side = $('#sidenav');
-  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (s[0] !== 'admin' || isTrainer()));
-  side.innerHTML = vis.map(s => `${['progress', 'admin'].includes(s[0]) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
+  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (s[0] !== 'admin' || isTrainer()) && !(isTrainer() && STUDENT_ONLY.includes(s[0])));
+  side.innerHTML = vis.map(s => `${['progress', 'enrich', 'admin'].includes(s[0]) && !(s[0] === 'enrich' && !isTrainer()) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.filter(b => !(b[0] === 'exams' && sectionHidden('exams'))).map(b => `<a class="bn" href="#/${b[0] === 'home' ? '' : b[0]}" data-sec="${b[0]}">${icon(b[2])}<span>${b[1]}</span></a>`).join('');
   $('#bottomnav').style.gridTemplateColumns = `repeat(${$('#bottomnav').children.length}, 1fr)`;
 }

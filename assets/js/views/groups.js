@@ -156,8 +156,14 @@ export async function render(el, [secParam]) {
   el.querySelector('#keyForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'جارٍ التحقق…';
-    if (await unlock(el.querySelector('#keyIn').value)) { toast('فُتحت البيانات الخاصة على هذا الجهاز', 'ok'); rerender(); }
-    else { toast('المفتاح غير صحيح', 'bad'); b.disabled = false; b.textContent = 'فتح'; }
+    let res; try { res = await unlock(el.querySelector('#keyIn').value); } catch (err) { res = `${err?.name || 'Error'}: ${err?.message || err}`; }
+    if (res === true) { toast('فُتحت البيانات الخاصة على هذا الجهاز', 'ok'); rerender(); return; }
+    b.disabled = false; b.textContent = 'فتح';
+    const msg = res === false ? 'المفتاح غير صحيح' : res === 'short' ? 'المفتاح ناقص: يجب أن يكون 20 حرفًا ورقمًا' : res === 'nocrypto' ? 'هذا المتصفح لا يدعم فك التشفير' : 'تعذّر فك التشفير على هذا المتصفح';
+    toast(msg, 'bad');
+    let box = el.querySelector('#keyErr');
+    if (!box) { box = document.createElement('p'); box.id = 'keyErr'; box.className = 'small'; box.style.cssText = 'margin:8px 0 0;color:var(--bad);direction:ltr;text-align:right'; e.target.appendChild(box); }
+    box.textContent = typeof res === 'string' && !['short', 'nocrypto'].includes(res) ? `${msg} (${res})` : msg;
   });
   const reasonOf = p => { const v = el.querySelector('#reason')?.value.trim() || 'مشاركة'; return p < 0 && v === 'مشاركة' ? 'خصم' : v; };
   el.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {

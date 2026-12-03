@@ -20,14 +20,18 @@ try { localStorage.removeItem(OLD_DRAFT); } catch { /* */ }
 const enc = new TextEncoder(), dec = new TextDecoder();
 const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-export const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const normCode = s => String(s || '')
+  .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  .replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+  .toUpperCase().replace(/[^A-Z0-9]/g, '');
 const keyCache = new Map();
 async function deriveKey(code) {
   code = normCode(code);
   if (keyCache.has(code)) return keyCache.get(code);
-  const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('riyad101:groups:v1'), iterations: 150000, hash: 'SHA-256' },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  // deriveBits ثم importKey: نفس المفتاح الناتج عن deriveKey، لكنه أوسع دعمًا في Safari
+  const base = await crypto.subtle.importKey('raw', enc.encode(code), { name: 'PBKDF2' }, false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('riyad101:groups:v1'), iterations: 150000, hash: { name: 'SHA-256' } }, base, 256);
+  const k = await crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
   keyCache.set(code, k); return k;
 }
 async function seal(obj, code) {
@@ -40,10 +44,15 @@ async function open(secret, code) {
   return JSON.parse(dec.decode(pt));
 }
 export const getKeyCode = () => { try { return localStorage.getItem(KEYCODE) || ''; } catch { return ''; } };
-/** يتحقق من الرمز على البيانات المنشورة ثم يحفظه في هذا الجهاز */
+/** يتحقق من الرمز ويحفظه: true نجاح، false مفتاح خاطئ، 'short' ناقص، أو نص الخطأ التقني */
 export async function unlock(code) {
+  if (normCode(code).length !== 20) return 'short';
+  if (!window.crypto?.subtle) return 'nocrypto';
   const pub = await loadGroups(true);
-  if (pub.secret) { try { await open(pub.secret, code); } catch { return false; } }
+  if (pub.secret) {
+    try { await open(pub.secret, code); }
+    catch (e) { return e?.name === 'OperationError' ? false : `${e?.name || 'Error'}: ${e?.message || e}`; }
+  }
   try { localStorage.setItem(KEYCODE, normCode(code)); } catch { /* */ }
   privCache = null; return true;
 }

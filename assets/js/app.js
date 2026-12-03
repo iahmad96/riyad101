@@ -3,7 +3,7 @@ import { store } from './core/store.js';
 import { icon } from './core/icons.js';
 import { $, esc } from './core/util.js';
 import { loadConfig, sectionHidden } from './core/config.js';
-import { gate, currentSection } from './core/gate.js';
+import { gate, currentSection, isTrainer } from './core/gate.js';
 import { initStats, pageview, statEvent } from './core/stats.js';
 import { setAssess } from './engine/gen-core.js';
 
@@ -32,7 +32,7 @@ const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس'
 
 function buildNav() {
   const side = $('#sidenav');
-  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])));
+  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (s[0] !== 'admin' || isTrainer()));
   side.innerHTML = vis.map(s => `${['progress', 'admin'].includes(s[0]) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.filter(b => !(b[0] === 'exams' && sectionHidden('exams'))).map(b => `<a class="bn" href="#/${b[0] === 'home' ? '' : b[0]}" data-sec="${b[0]}">${icon(b[2])}<span>${b[1]}</span></a>`).join('');
   $('#bottomnav').style.gridTemplateColumns = `repeat(${$('#bottomnav').children.length}, 1fr)`;
@@ -56,6 +56,7 @@ async function route() {
   const parts = pathPart.split('/').filter(Boolean);
   const sec = parts[0] || '';
   const view = ROUTES[sec];
+  if (view === 'admin' && !isTrainer()) { location.hash = '#/'; return; } // لوحة المدرب للمدرب فقط
   const main = $('#main');
   if (typeof cleanup === 'function') { try { cleanup(); } catch { /* */ } }
   cleanup = null;
@@ -103,7 +104,7 @@ async function init() {
   }
   initStats();
   if (!(await gate())) return;
-  if (currentSection()) statEvent(`section-${currentSection()}`, `فتح المنصة — شعبة ${currentSection()}`);
+  if (currentSection() && !isTrainer()) statEvent(`section-${currentSection()}`, `فتح المنصة — شعبة ${currentSection()}`);
   await loadConfig();
   buildNav();
   applyTheme(store.state.settings.theme || 'auto');

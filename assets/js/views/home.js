@@ -1,4 +1,4 @@
-import { currentSection } from '../core/gate.js';
+import { currentSection, isTrainer } from '../core/gate.js';
 import { COURSE, overall, unitProgress, nextLesson, weakSkills, store, esc, md, icon, pctBar, skillLink, lessonById } from './_shared.js';
 import { getConfig, sectionHidden } from '../core/config.js';
 import { today, fmtDate } from '../core/util.js';
@@ -14,7 +14,7 @@ export function render(el) {
   const dailyDone = S.daily?.date === today();
   // الإعلان يظهر لشعبته فقط (إن حُددت شعب) وحتى تاريخ انتهائه (إن وُجد)
   const sec = currentSection(), now = new Date().toISOString().slice(0, 10);
-  const ann = (cfg.announcements || []).filter(a => (!a.sections?.length || a.sections.includes(sec)) && (!a.until || now <= a.until)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  const ann = (cfg.announcements || []).filter(a => (isTrainer() || !a.sections?.length || a.sections.includes(sec)) && (!a.until || now <= a.until)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   const tiles = [
     ['lab', 'مختبر الرياضيات', 'أدوات تفاعلية للتجربة', 'lab'], ['assignments', 'نماذج الواجبات', 'حل داخل الموقع أو اطبع', 'doc'],
     ['foundation', 'تأسيس الرياضيات', 'اختبار تشخيصي ومسار علاجي', 'base'], ['library', 'القوانين والملخصات', 'بطاقات مراجعة ومفضلة', 'sigma'],
@@ -31,7 +31,7 @@ export function render(el) {
       </div>
     </section>
 
-    ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b><span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
+    ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b>${isTrainer() && a.sections?.length ? `<span class="muted small">(يظهر لشعبة ${a.sections.join('، ')})</span>` : ''}<span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
 
     <form class="only-mobile card" id="homeSearch" role="search" style="padding:10px">
       <div class="row"><input class="input" style="flex:1" type="search" placeholder="ابحث عن درس أو قانون أو مفهوم…" aria-label="بحث"><button class="btn btn-primary">بحث</button></div>

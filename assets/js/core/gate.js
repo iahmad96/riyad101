@@ -9,7 +9,8 @@ const SECTIONS = {
   "27": "446ccaae8a633a10c09ea116b7cfa31aa7b8aca07fd9cea435dc76c547e6af1d",
   "28": "11bf97c9da22690ff851d0d98aa8f411171052580b52175af7e39208901a53dc",
   "29": "568a237777a2e1c8d0c161351402248a9eaf42b08f79474e070096b09a4c6eca",
-  "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be"
+  "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be",
+  "trainer": "68fd2fec1a5286e4da93ed6bfc36db4eb8f18edebebe44c66475b647dbc3a07c"
 };
 
 const KEY = 'riyad101:access:v1';
@@ -24,12 +25,15 @@ function saved() {
 }
 
 export function currentSection() { return saved()?.section || null; }
+export const isTrainer = () => currentSection() === 'trainer';
 
 const shell = inner => `<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
   <div class="card" style="max-width:420px;width:100%;text-align:center">
     <div style="font-size:42px;font-weight:700;color:var(--accent,#2e7d5b)">∑</div>
     <h1 style="margin:4px 0 2px">رياضيات 101</h1>
     <p class="muted small" style="margin-top:0">الرياضيات للكليات التقنية</p>${inner}</div></div>`;
+
+export function signOut() { try { localStorage.removeItem(KEY); } catch {} location.hash = '#/'; location.reload(); }
 
 /** يعيد true إذا سُمح بالدخول، وإلا يعرض شاشة القفل وينتظر */
 export async function gate() {
@@ -47,10 +51,10 @@ export async function gate() {
   box.innerHTML = shell(`
     <form id="gateForm" style="text-align:right;margin-top:12px">
       ${s ? '<div class="fb fb-warn" style="margin-bottom:10px">تغيّرت كلمة مرور شعبتك. اطلب الكلمة الجديدة من المدرب.</div>' : ''}
-      <label class="small"><b>الشعبة</b></label>
+      <label class="small"><b>الشعبة</b> <span class="muted">(أو «المدرب»)</span></label>
       <select id="gSec" class="ans-in" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit" required>
         <option value="">اختر شعبتك</option>
-        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>شعبة ${k}</option>`).join('')}
+        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : 'شعبة ' + k}</option>`).join('')}
       </select>
       <label class="small"><b>كلمة المرور</b></label>
       <input id="gPw" class="ans-in" type="password" inputmode="numeric" autocomplete="off" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit;direction:ltr;text-align:center" required>

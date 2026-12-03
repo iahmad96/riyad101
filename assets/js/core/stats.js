@@ -17,6 +17,7 @@ export function initStats() {
 
 function send(o) {
   try {
+    if (JSON.parse(localStorage.getItem('riyad101:access:v1') || 'null')?.section === 'trainer') return; // لا تُحسب زيارات المدرب
     if (window.goatcounter && window.goatcounter.count) window.goatcounter.count(o);
     else queue.push(o);
   } catch { /* الإحصائيات لا تعطل المنصة */ }

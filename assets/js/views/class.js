@@ -60,7 +60,7 @@ async function stage(el, cfg) {
   document.body.classList.add('class-mode');
   let n = 0, q = null, awarded = new Set();
   const data = await current();
-  const names = data.sections?.[cfg.sec]?.groups || [];
+  const groups = data.sections?.[cfg.sec]?.groups || [];
 
   const show = async () => {
     clearInterval(timerId);
@@ -88,7 +88,7 @@ async function stage(el, cfg) {
         </div>
         <div class="card cawards">
           <div class="row"><b>منح ${cfg.pts} ${cfg.pts === 1 ? 'نقطة' : 'نقاط'} لمجموعة أجابت صح:</b><span class="spacer"></span>${pendingCount() ? `<a class="small" href="#/groups/${cfg.sec}">${pendingCount()} غير منشورة ← نشر</a>` : ''}</div>
-          <div class="cgroups">${names.map((nm, g) => `<button class="btn" data-g="${g}">${esc(nm)}</button>`).join('')}</div>
+          <div class="cgroups">${groups.map(gr => `<button class="btn" data-g="${gr.id}">${esc(gr.name)}</button>`).join('')}</div>
           <details style="margin-top:8px"><summary class="small">الترتيب الحالي</summary>${boardHTML(totals(d, cfg.sec))}</details>
         </div>
       </div>`;
@@ -102,10 +102,10 @@ async function stage(el, cfg) {
     el.querySelector('#end').addEventListener('click', () => { cleanup(); location.hash = `#/groups/${cfg.sec}`; });
     el.querySelector('#fs').addEventListener('click', () => { const r = document.documentElement; document.fullscreenElement ? document.exitFullscreen?.() : r.requestFullscreen?.().catch(() => {}); });
     el.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
-      const g = +b.dataset.g;
+      const g = b.dataset.g, nm = groups.find(x => x.id === g)?.name || '';
       if (awarded.has(g)) return toast('هذه المجموعة أخذت نقاط هذا السؤال', 'info');
       awarded.add(g); addPoints(cfg.sec, g, cfg.pts, 'نشاط صفي');
-      b.classList.add('btn-green'); b.textContent = `${names[g]} ✓ +${cfg.pts}`;
+      b.classList.add('btn-green'); b.textContent = `${nm} ✓ +${cfg.pts}`;
     }));
     if (cfg.time) {
       let left = cfg.time; const tm = el.querySelector('#tm');

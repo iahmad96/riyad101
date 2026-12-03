@@ -1,57 +1,561 @@
 {
-  "version": 1,
-  "updatedAt": null,
+  "version": 2,
+  "updatedAt": "2026-12-03T12:17:58.228Z",
   "sections": {
     "25": {
       "groups": [
-        "المجموعة 1",
-        "المجموعة 2",
-        "المجموعة 3",
-        "المجموعة 4",
-        "المجموعة 5",
-        "المجموعة 6"
+        {
+          "id": "ujzb8x9",
+          "name": "النجوم",
+          "color": "g1"
+        },
+        {
+          "id": "kz7r6im",
+          "name": "النخبة",
+          "color": "g2"
+        },
+        {
+          "id": "uihriwx",
+          "name": "الرعد",
+          "color": "g3"
+        },
+        {
+          "id": "khf4ffs",
+          "name": "الزعيم",
+          "color": "g4"
+        }
       ]
     },
     "27": {
       "groups": [
-        "المجموعة 1",
-        "المجموعة 2",
-        "المجموعة 3",
-        "المجموعة 4",
-        "المجموعة 5",
-        "المجموعة 6"
+        {
+          "id": "2qb0rdo",
+          "name": "الزعيم",
+          "color": "g1"
+        },
+        {
+          "id": "glne0i6",
+          "name": "العاصفة",
+          "color": "g2"
+        },
+        {
+          "id": "2l6aq5g",
+          "name": "الشبح",
+          "color": "g3"
+        },
+        {
+          "id": "okfq5rk",
+          "name": "الموج",
+          "color": "g4"
+        },
+        {
+          "id": "50x45wx",
+          "name": "الصاعقة",
+          "color": "g5"
+        }
       ]
     },
     "28": {
       "groups": [
-        "المجموعة 1",
-        "المجموعة 2",
-        "المجموعة 3",
-        "المجموعة 4",
-        "المجموعة 5",
-        "المجموعة 6"
+        {
+          "id": "qsj3w97",
+          "name": "الرعد",
+          "color": "g1"
+        },
+        {
+          "id": "q8rikxt",
+          "name": "القراصنة",
+          "color": "g2"
+        },
+        {
+          "id": "jdoh23h",
+          "name": "النخبة",
+          "color": "g3"
+        },
+        {
+          "id": "vz96wzn",
+          "name": "المتحدون",
+          "color": "g4"
+        }
       ]
     },
     "29": {
       "groups": [
-        "المجموعة 1",
-        "المجموعة 2",
-        "المجموعة 3",
-        "المجموعة 4",
-        "المجموعة 5",
-        "المجموعة 6"
+        {
+          "id": "xf6howu",
+          "name": "الصقور",
+          "color": "g1"
+        },
+        {
+          "id": "zjarrku",
+          "name": "الساحل",
+          "color": "g2"
+        },
+        {
+          "id": "553c2aj",
+          "name": "الأبطال",
+          "color": "g3"
+        },
+        {
+          "id": "1p3939g",
+          "name": "النجوم",
+          "color": "g4"
+        },
+        {
+          "id": "ogp1epj",
+          "name": "الرعب",
+          "color": "g5"
+        }
       ]
     },
     "30": {
       "groups": [
-        "المجموعة 1",
-        "المجموعة 2",
-        "المجموعة 3",
-        "المجموعة 4",
-        "المجموعة 5",
-        "المجموعة 6"
+        {
+          "id": "42bghwm",
+          "name": "طويق",
+          "color": "g1"
+        },
+        {
+          "id": "3vd0zhg",
+          "name": "الشبح",
+          "color": "g2"
+        },
+        {
+          "id": "5dt8wff",
+          "name": "الإعصار",
+          "color": "g3"
+        },
+        {
+          "id": "e80tgu1",
+          "name": "الكواكب",
+          "color": "g4"
+        }
       ]
     }
   },
-  "log": []
+  "log": [
+    {
+      "id": "g0a1nem",
+      "sec": "28",
+      "g": "vz96wzn",
+      "pts": 1,
+      "reason": "جمع المصفوفات و ضربها",
+      "at": 1793780018888,
+      "b": "5q9744k"
+    },
+    {
+      "id": "qbezg33",
+      "sec": "28",
+      "g": "qsj3w97",
+      "pts": 3,
+      "reason": "جمع المصفوفات و ضربها",
+      "at": 1793780018888,
+      "b": "5q9744k"
+    },
+    {
+      "id": "89btl13",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": 6,
+      "reason": "جمع و طرح المصفوفات",
+      "at": 1793786718205,
+      "b": "2jgs0x6"
+    },
+    {
+      "id": "8ulxhgb",
+      "sec": "25",
+      "g": "uihriwx",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794126332408,
+      "b": "ojdefx2"
+    },
+    {
+      "id": "dgkas8w",
+      "sec": "27",
+      "g": "50x45wx",
+      "pts": 6,
+      "reason": "ضرب المصفوفات",
+      "at": 1794132571787,
+      "b": "qb3ne42"
+    },
+    {
+      "id": "bxuhz3k",
+      "sec": "27",
+      "g": "okfq5rk",
+      "pts": 6,
+      "reason": "ضرب المصفوفات",
+      "at": 1794132571787,
+      "b": "qb3ne42"
+    },
+    {
+      "id": "8c3x4rh",
+      "sec": "27",
+      "g": "2l6aq5g",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794132571787,
+      "b": "qb3ne42"
+    },
+    {
+      "id": "5aaj08w",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 9,
+      "reason": "ضرب المصفوفات",
+      "at": 1794132571787,
+      "b": "qb3ne42"
+    },
+    {
+      "id": "uln5t7x",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": -1,
+      "reason": "خصم سلوك",
+      "at": 1794132875882,
+      "n": "5qplgsm"
+    },
+    {
+      "id": "0bm63ex",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794132939112
+    },
+    {
+      "id": "lrff5lj",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794132946782
+    },
+    {
+      "id": "atcoz4o",
+      "sec": "27",
+      "g": "okfq5rk",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794132973457
+    },
+    {
+      "id": "qufhn12",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": -1,
+      "reason": "خصم سلوك",
+      "at": 1794133682158,
+      "n": "f4ij4cr"
+    },
+    {
+      "id": "tqu0i5g",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794133688314
+    },
+    {
+      "id": "hsxs106",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794133734391
+    },
+    {
+      "id": "gswz7ld",
+      "sec": "28",
+      "g": "vz96wzn",
+      "pts": 1,
+      "reason": "ضرب المصفوفات",
+      "at": 1794204696046,
+      "b": "eoeayz3"
+    },
+    {
+      "id": "cw5ycvq",
+      "sec": "28",
+      "g": "jdoh23h",
+      "pts": 2,
+      "reason": "ضرب المصفوفات",
+      "at": 1794204696046,
+      "b": "eoeayz3"
+    },
+    {
+      "id": "tntehss",
+      "sec": "28",
+      "g": "q8rikxt",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794204696046,
+      "b": "eoeayz3"
+    },
+    {
+      "id": "8jgwz9c",
+      "sec": "28",
+      "g": "qsj3w97",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794204696046,
+      "b": "eoeayz3"
+    },
+    {
+      "id": "zakliqu",
+      "sec": "28",
+      "g": "qsj3w97",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794205213341
+    },
+    {
+      "id": "layxjs0",
+      "sec": "28",
+      "g": "q8rikxt",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794205225914
+    },
+    {
+      "id": "5top7y9",
+      "sec": "28",
+      "g": "jdoh23h",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794205240129
+    },
+    {
+      "id": "9tbfxdz",
+      "sec": "28",
+      "g": "q8rikxt",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794205459140
+    },
+    {
+      "id": "ow155j6",
+      "sec": "28",
+      "g": "qsj3w97",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794205463066
+    },
+    {
+      "id": "giy0khq",
+      "sec": "29",
+      "g": "ogp1epj",
+      "pts": 2,
+      "reason": "ضرب المصفوفات",
+      "at": 1794211673478,
+      "b": "o2im7hh"
+    },
+    {
+      "id": "xdh2b7i",
+      "sec": "29",
+      "g": "1p3939g",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794211673478,
+      "b": "o2im7hh"
+    },
+    {
+      "id": "u63eui5",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": 5,
+      "reason": "ضرب المصفوفات",
+      "at": 1794211673478,
+      "b": "o2im7hh"
+    },
+    {
+      "id": "iwp2v39",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": 2,
+      "reason": "ضرب المصفوفات",
+      "at": 1794211673478,
+      "b": "o2im7hh"
+    },
+    {
+      "id": "6ypdb2w",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794211691617
+    },
+    {
+      "id": "910zzqh",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794211694312
+    },
+    {
+      "id": "tk4y23c",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794211695261
+    },
+    {
+      "id": "e95udq7",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794211696926
+    },
+    {
+      "id": "onmpu2c",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794211791671
+    },
+    {
+      "id": "ai9y7vw",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794212294680
+    },
+    {
+      "id": "vhhhqe6",
+      "sec": "29",
+      "g": "zjarrku",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794212627729
+    },
+    {
+      "id": "x3s29ql",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794212634433
+    },
+    {
+      "id": "gorb0rh",
+      "sec": "29",
+      "g": "1p3939g",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794212653166
+    },
+    {
+      "id": "hh4doq5",
+      "sec": "29",
+      "g": "553c2aj",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794212745658
+    },
+    {
+      "id": "zfrnzo2",
+      "sec": "29",
+      "g": "ogp1epj",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794213040620
+    },
+    {
+      "id": "8gvx7d3",
+      "sec": "30",
+      "g": "42bghwm",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794216918272
+    },
+    {
+      "id": "74zu90z",
+      "sec": "30",
+      "g": "3vd0zhg",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794217922241
+    },
+    {
+      "id": "8cpunnt",
+      "sec": "30",
+      "g": "e80tgu1",
+      "pts": -1,
+      "reason": "خصم",
+      "at": 1794218222809
+    },
+    {
+      "id": "znps79x",
+      "sec": "30",
+      "g": "42bghwm",
+      "pts": 5,
+      "reason": "مشاركة",
+      "at": 1794218526099
+    },
+    {
+      "id": "kxnxmdn",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794296342330
+    },
+    {
+      "id": "9iwjqec",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794296349516
+    },
+    {
+      "id": "bru8ydt",
+      "sec": "27",
+      "g": "50x45wx",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794296383082
+    },
+    {
+      "id": "k3h6fjg",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794296927326
+    },
+    {
+      "id": "erlr7th",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 2,
+      "reason": "مشاركة",
+      "at": 1794297648491
+    },
+    {
+      "id": "9dlk0ec",
+      "sec": "27",
+      "g": "2qb0rdo",
+      "pts": 1,
+      "reason": "مشاركة",
+      "at": 1794297650968
+    },
+    {
+      "id": "kkhpp1m",
+      "sec": "27",
+      "g": "glne0i6",
+      "pts": 5,
+      "reason": "مشاركة",
+      "at": 1794298160024
+    }
+  ],
+  "secret": {
+    "v": 1,
+    "iv": "RKt77/Imh+CIL19y",
+    "ct": "D6lHg8T2x6hwPkPUVxD9CUEscw+nuAH/qGFFxhe9CtRJf9rObVh6XyXu4VYZQVJgPOx3Cm5pqL8FNznQECtsnGM6Th6otcbglUkd8jfhvJQxcKNr8KLqZ6ypM/6F1OU8KS8By3BrPkKJ9dqyaJYw3wbvD9dL8YFVbeZo4RUjE8aGcI/HmwRkspOL1H/qsNq+KLGAFgqwU9dBhX/WrLc7GhsP6tziJOG4EdL69rRZSMH6/0KGky+x2vfWnKzUIoIiOptTgqk+fqGIFqkyaCa80akp8Yhu6Ftx8uVj4fWgdQtbzXY6ZKSahDvrwSf0uUZzwTo7YyLYjJP+hE6EcQULfq6Xjwc3KWTe1jd24s2vbRZciJF5Z/Y4AqzpW3InL6ExcogBxcwXkUSYdob6cP/mypS+ulhsbvwVgw0smGRvZuNoKK7Pegmrd/MvCYCb1ehmh7BxFgAFEuGMWhK9Lt515BFkKmOd8YQ6rVrwmfCb01AQSfzqbVnfU+VPY+aStBWeUJ4Fa5OnGAZJrWz4B6Ki5kjOJIFLixmnnQSvoLuUQeDJhj3WBt3v8pfnca+ooYhHR9AYVYLXH6e1+LxqRl0ohOdRV65mNisgnnEcOmeSdp7d3LNsEU0MG5Rcnxk0+qJ1coGHqn6z/rCBLBiAV8uemCVDmJyJd7u6Kw1ETGxDKDck5w56rvLV/xHjlAPx5YFIQjo+rog7YQEzJmrwD7FvrGg4ssGZUALSWjl5C0mIc8EyieL8dkm8KeK75p0HdUrs1dvUf39dBJkEVza7CB73Vg83spf78Izvs4dbCpeMHP7maVytaKcqWjjHwoCGnGg4MqVO1Ji/wWfcYbZ7YJgMWHunBPUr2L1+ZB5bnZbMcWCgqId4G+P9JeTfhgv2DVDdJ3conex6ZFuWQvKfAnMCpdyDEGpganKgI9KRcCqjXT7D2KuBZ8KZWv+Zy2BgXA47BYsfW/4Lehk/QU1ChM73LVnKUBbV3v9riYsw6SBN4yeGC6bFXg5QI5ZfZ9t8RVpHkzJpCvVvXxKmw9KAXKlkxItfKWRuARjw7HRimEda93T1N8KKXXNphpwatQAxCPQtLBTj8WXysvpITCpzKX9JyQFiEeGUYtPNPe6Cg91Wq2PsLHOGqSr0WQ5kBKNAb5fxOYjYAK3v356/lrs9T9QlsnnK/0oxcqkenZ6CPwWNJX/VPiq5oPwcKAVZXfVWeVGwO7CDrPRX4DsqB4T7hUHaMzjHMsg2NZ1HyCCeh9BKyzfato7ec2mRhscJkMGhSvsiGnVDJaCHutoiYQX6dTeUBMmz55aq2qSRP4YYVDXBLCM4JYFozNkUN/TU+pdqs0WrE3KtoOLRJ8MTP7F+T0ZRtEZ7IQwU7zb7ABQiLXPrCrv9qUFPd/S1L721entybGkwZwB7xSkH4szbAQTslmXHNxjoCVA0J0w7mTwFpGSDIT1+bYYetYOlFcf7LiA1rEDVLiEQ1X9YDBmObCgcXK6jpUCxUR3ddghtZjc+WM+CNhlmMmMqgkv/lkVBPWyF9KJBT6dNjSClVMwqUqyfRlXC4gd+d3SMdv0G3VFd9eo99jScpbI8qZhBNh/xUydsfaxQNn5aRndqgkHtYXc4Z/ng6MJlzgXjoey5X1Rj1+EcLATzBPXujREox8ZMkryFS97nD1EEjT4xA94ytpgjsFKnVTXIGnvrTzP7OPmEr9tQ1cHba2nCP7QzQD9S/GPcBW1TqAOraiws/YBwcZla1wViL/9JHzj1JNwPdk9duH0cJJqEms0OICZIM1ruDiMsWvZaMOacaLH2icm/DxQzf35M9n+NpLT7RNZftkJ4eB22+V7w6CV5KMDTu6/iAQIvrRbDGyPNaywqNI2rX9ef7kDkG0ij4oYJZN6cIYO1VrQ/ORbkL8oYwO1DXKa24F1ZWeDfFMEbCBolPLAFQeFnzBei5aCjaIZz6LrIJVUBjneM8Z+b0XPPN0WVZUXsRJd21Umh6/iUSmN8uUsIySZ0ZuIAXx7II6MOMi60+pF/60QjUntqZJjAxrYwDmmFCJCliIHSRi45/AW+2/YKxq+8kstIjf1gXh+auRUyq6+/lDVWp62YFzfusee8SD9iavUGNfxpajXpajJm2WJcvDLGtkiVB8PV6LJbAuNTrOEmTN1DSHt8qaNiIyi8NUkA6Tytyv4DWO+l1MaiIZeVJz7AcExTpQHmHAKTQqoUGjkUZZUla5FVp2QO9xG/xjGeLPK5gsgyaw6NtiqIUD5v5qXV01UEccCMCg12odZ5MzX2/NqDVvZYe6KxNfVwrhxc465sBTNBJ5LG4CTSlPxYMsRgquAAcTbsrMV4AmymV+fvyYWjEBWCEJTf8uN7YjlhKlEjMtQjJfBCUr0qpA76LuAZX05EfDR6xXheGkbpfxNgFp56nrTGiGBT0/chkPGHJHm2W/CuVlfudASlaBEpjV+Qij+T99eaEJBWXDMgtlRWfPoTxkh0QjEpdr43E/wfjGW722hTXjD6lteU1NjJtahIBhSDctRDUm8LgfnMn/ROy338R7oNUw20LvlxPkiTxBoFnuhtLrIGDlWIraEzNbkteQ21g9EsVE8Qx3x/D5WblTc5UZ8OgKKUn3PwmLBg2McDTCtOti84PsCLr6YQQsE/Cl2r8wu9R+79ZcjBoJOlpjZyzW4g7yl6qvI/BlPQolJow8tr6qoEgEE2K86vKuLDdzXCTaX0IPa0RSDZa+fCcSH7XMk7inl5COLOwNcrSglaC6J5X+BMvYiVE/9ExbPchUFRQLLwVhPX//EvOuh0I99xLE+hCf8o4yydyvP14gB9OTcZns1dJn4/OzS9HTg4gPABdMgpv2Q6pBtEmAfIzfwzTA58e2QrfYKGmOkhW2FXbrZ75nDEikf73qbsy47SuJZYc0MI0CpqbPjXR+ZYI1JqSi46pbptxfP5lcsWIHQpEY3gTWCtbbcanPXC3g210FGeRp19NC4xH9yJ3Sfg3kOvTva6aWjgFpc3K52jRdxbXm9xcDLEK4QQKevKf+U1Uo2mTTKBnC18h1bl0/oqwpj1Y4MAmNcE0JSIBzOkMwB5Yx7TkMiVGtB+RknBif0Rpub93m8LiT7scju7eUGs+6YvUF1mwhDnxn4mt8l3Xj3ndJKV6J8+roUS6/kIfZXciY85m33BCTy5yVi7Uy1c1InuOpO5CLSdbvBvvlrbZx8TS39gnPdqa8N960VCyowId1tBsHDtlfYjeDVCR88Hov3poMJw+jwbwFo9s1d5L76JqD/AlVl6O/7XRSVH44/T0M7SgBVRKaQYFuS6s/JeY3hbVeucGOWHcPzgjRQ2HKcUF9YLdL9M/Vt4QAN07oqpciSJSJ1CFG298zA7fNkfLUdQTavAuKCHa4iZq3kL3mZcXAeoLjk28hBu/okziSQpsjaIFC+wdfYJmZAjDD+HkHrOwwRp+S3+pVUyNuBANdmZTmWZPriG3vPTaGWZE/m+uE6JccVfCPoRD6+ogOqOPZwg2suMxqXfIAAjMeednQ8ZqyBOvfZpglLKrYvGeWo1CiAhEkRiSgnqftopHspIUbHjHeLE337NRZV8Rx3kUbhRYHLsGrGQehk7mxa5j69VCQweKLu/GsBgURoysuqoLzYNIwMvJbPzaYzgXxVmrjOsnITfTIbGnq006SCIFY+NPQqUZbC1KdFRDa2VdHdN5xIXNF6yDSanJKXTx4b7TtBwBiV22QhM+nhkOrUjmSKeciteDCNx2zgyPNSfEEh4U30wB5Jo7TqeI6AOv5KJldoFKQQsXaovpZhl3gflKNg1r/HC4HowTUWvlakRaBgABF1Y+n+TNvbjA3l0PRSmODaW9adLx01l1tduzstOxU/moHC2LZq55t+TtCR8VLTUV35K3iXYl46bPc7X5bcEOXAf9804+/h5SJ14U+BOxwX23a8XnAmYf6ghS7ZEzu6KhVefz9N8llZBzXBi/MYFbWUpB/LRUYKtFO+b36PZXTzWI+Iy7Lqxps7hNPF0I6wViHdPb/CnXvzcHtSGc4H6ENk7/bnadG9kuQlaYQWH8foCea7ZiuvzXdnK63LUE3vZl35ZzNfUWaYGhQBs/0aisFabdKRRIvLITttrQMg/Ah64P3gCYb128Mc2Z7NTacRQq2SrCdA9A/6Yn/UhzfYBPSvs0prYtAKz6YuA2m16Tw2C3xM021TtbJYE0CEmbsl3y3/AdggafddLnrKJLErOzVpixHraNa6KFPfzb309gdwJs0FdwKJeFh9vFeiSY1XvsuXXrxt16QGnm9c5x1ZjWgzikLXTEJfDA0FwNDn26ujC5n9mljncUqwfqSAWqW0zB7U7N7yTS4T6M1f1MsjnMuoRM12RA1FSyqErOh5GfFOs8BFpmDzgn7htuqnE4qaxx7tRwlrhnvCGnsMv4eROIrHZPUz6eZAPqTyE3xB8R4fbhAF6LcGp9nwpnMQo87nd+fMrEfPiBdUPfNoZkXyqZtpmv6RAwsw5j4XOIvvo4MAvJO+P8NvkdQ6Tjz/ho2vy5xTfl47caGsp8yx1QHRNBsgK73bSwWKj1DqSBY8qTlYCl3xPmJWVqoEgjS0XSuRRNaCv9i4zBJh3vEztSC+rnCQs1KHXU66SVda+HhxEgBM+Xwb/s9fIma0cnEiaczFi5SdHnH0BQK7A5L1mcP6JPjePhkMXByD18ZIagsCq7qblgiX1UcSIs03r/duIWcKB87pk7VUuIXYYO5m2Z0AurrLy0q4cRjNxo9n5u2nnbgsJdOuv4G9nUZfw48PoGyT8rnByKVJNKItOPZxYG1ZNGZjKggTfd9TrN/XfXst+tE6OBmmGjLic2rdm6TtgxNc1hwRuGrECJfXHkgdQ3/H2Jl8QL3aLNvOESbtIoXl9FpGu57CAaQHdfgttsxECT3xxS10EM4cJs8ro85nPAL4V3ZrstwIiIkoDbWGDc8vyqfaXlt5/srFXj88pD2GAUAwablx16HdkXcbZJapTjF1OY7B+t/0q0UT+nRbhA0KkkNUxVdkW9Kj5nHREmIIcz9UIDa8zaejQCkoIg2Wz+3T7IOjIAi0JWIiBaw/8tO3+UEH6TsECmpHaObUhvkhLQCeZ4yUcXx5MvUfD8nsTI0T2oUxlRoB/qVuqbT/si9DoAic3Q1RQ5JOEpxGnyVoahCOGOPtqgAZEIOq6+AfTex1BbTwLveCtZiZ3DEFEyVA5yjuNAEM/t2sVg3yCTx7OsqARrlIMbB1cU0yH1DBKsuXBchlc0T0RiW0A6qnz8N4yHHjYR7/FQ09HG5e9VeZ5CHsHZQ37MaTuSGVB3YXzdLDZsDgW8E1ETS4y6lW7Ab4bAWr9M32JHt8TKF82QShelIGPsBm9CIaQ741HoHwwoqjHzkipL/Qegqup0ogagzW0KrQuO901HXVOQOUEgRONd9hc13Tvic1UOQaNsfhkGgt8HNQzvun8n31XZZ2HRWXBEZeN4VOWZ5NdUAsVaYFTgWsEP/1HwHAJmhdfsWiggZkGpZA6m/oJQPLDlWAddfbc6MRVvIOHIMC730liHmlo8Y4Ghz6iqMe+DbPiRxfZvYSJ+zb8sPDPfv0NBqflXrhprX1DN6WjggCP4DKIWQpSg7ydX0/+SU/4gqPkz6u02ngCnzw3e+2Nr8budQ/ZeDtiuSDoJUlyfNf6gYDEOMhPVgkEfxEO9dl5JfRLV1jBGhmHrfv6DhCCkmVKDnTd6mx1mulplZMyhXWHpiaV0WBrHTiYA+xUNkjCtCT6wlZa11P9LPmLF+m12MkHydGUG5dQ/J/y4yjgT685I2JSmztdmZ2en+QZM0Cb0/plAusnFd17dDboW6wu5gdE"
+  }
 }

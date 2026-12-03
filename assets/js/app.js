@@ -10,6 +10,8 @@ import { setAssess } from './engine/gen-core.js';
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 // أقسام شخصية للطالب (تقدمه وأخطاؤه وخطته) لا تظهر للمدرب
 export const STUDENT_ONLY = ['mistakes', 'plan', 'progress'];
+// أقسام للمدرب فقط
+export const TRAINER_ONLY = ['admin', 'class'];
 export const SECTIONS = [
   ['home', 'الرئيسية', 'home', 'home'],
   ['lessons', 'الدروس', 'book', 'lessons'],
@@ -21,6 +23,8 @@ export const SECTIONS = [
   ['library', 'القوانين والملخصات', 'sigma', 'library', true],
   ['mistakes', 'دفتر الأخطاء', 'alert', 'mistakes', true],
   ['plan', 'خطة المذاكرة', 'calendar', 'plan', true],
+  ['groups', 'مسابقة المجموعات', 'trophy', 'groups'],
+  ['class', 'وضع العرض في القاعة', 'screen', 'class'],
   ['progress', 'تقدمي', 'chart', 'progress'],
   ['enrich', 'إثراء: قصة الرياضيات', 'star', 'enrich', true],
   ['admin', 'لوحة المدرب', 'shield', 'admin']
@@ -28,14 +32,14 @@ export const SECTIONS = [
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 
 function buildNav() {
   const side = $('#sidenav');
-  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (s[0] !== 'admin' || isTrainer()) && !(isTrainer() && STUDENT_ONLY.includes(s[0])));
-  side.innerHTML = vis.map(s => `${['progress', 'enrich', 'admin'].includes(s[0]) && !(s[0] === 'enrich' && !isTrainer()) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
+  const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (!TRAINER_ONLY.includes(s[0]) || isTrainer()) && !(isTrainer() && STUDENT_ONLY.includes(s[0])));
+  side.innerHTML = vis.map(s => `${['groups', 'admin'].includes(s[0]) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.filter(b => !(b[0] === 'exams' && sectionHidden('exams'))).map(b => `<a class="bn" href="#/${b[0] === 'home' ? '' : b[0]}" data-sec="${b[0]}">${icon(b[2])}<span>${b[1]}</span></a>`).join('');
   $('#bottomnav').style.gridTemplateColumns = `repeat(${$('#bottomnav').children.length}, 1fr)`;
 }
@@ -58,7 +62,7 @@ async function route() {
   const parts = pathPart.split('/').filter(Boolean);
   const sec = parts[0] || '';
   const view = ROUTES[sec];
-  if (view === 'admin' && !isTrainer()) { location.hash = '#/'; return; } // لوحة المدرب للمدرب فقط
+  if (TRAINER_ONLY.includes(view) && !isTrainer()) { location.hash = '#/'; return; } // أقسام المدرب للمدرب فقط
   const main = $('#main');
   if (typeof cleanup === 'function') { try { cleanup(); } catch { /* */ } }
   cleanup = null;
@@ -68,7 +72,7 @@ async function route() {
   setActive(sec);
   try {
     // نطاق التقييم: يُطبق في التدريبات والواجبات والاختبارات وخطة المذاكرة ودفتر الأخطاء فقط
-    setAssess(['practice', 'assignments', 'exams', 'plan', 'mistakes'].includes(view));
+    setAssess(['practice', 'assignments', 'exams', 'plan', 'mistakes', 'class'].includes(view));
     const mod = await import(`./views/${view}.js`);
     const params = Object.fromEntries(new URLSearchParams(query));
     main.innerHTML = '';

@@ -28,6 +28,8 @@ export function render(el) {
         <h1>${esc(COURSE.code)} · حساب المدرب</h1>
         <p>من هنا تراجع المحتوى كما يراه الطلاب، وتدير الإعلانات والاختبارات من لوحة المدرب.</p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
+          <a class="btn" href="#/groups">${icon('trophy')} نقاط المجموعات</a>
+          <a class="btn" href="#/class">${icon('screen')} وضع العرض في القاعة</a>
           <a class="btn" href="#/admin">${icon('shield')} لوحة المدرب</a>
           <a class="btn" href="https://math101.goatcounter.com" target="_blank" rel="noopener">${icon('chart')} إحصائيات الدخول</a>
         </div>
@@ -42,6 +44,8 @@ export function render(el) {
     </section>`}
 
     ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b>${isTrainer() && a.sections?.length ? `<span class="muted small">(يظهر لشعبة ${a.sections.join('، ')})</span>` : ''}<span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
+
+    ${T ? '' : '<div id="homeGroups"></div>'}
 
     <form class="only-mobile card" id="homeSearch" role="search" style="padding:10px">
       <div class="row"><input class="input" style="flex:1" type="search" placeholder="ابحث عن درس أو قانون أو مفهوم…" aria-label="بحث"><button class="btn btn-primary">بحث</button></div>
@@ -79,6 +83,15 @@ export function render(el) {
         ${T ? '' : `${pctBar(p.pct)}<div class="small muted" style="margin-top:4px">${p.done}/${p.total} مكتمل</div>`}
       </a>`; }).join('')}</div>
     <p class="muted small center" style="margin-top:18px">المحتوى مبني على ${esc(COURSE.source)}. المنصة تحفظ تقدمك على هذا الجهاز فقط ولا تجمع أي بيانات شخصية.</p>`;
+
+  // ترتيب مجموعات شعبة الطالب
+  const hg = el.querySelector('#homeGroups');
+  if (hg) import('../core/groups.js').then(async G => {
+    const data = await G.publishedData(); const sec = currentSection();
+    if (!data.sections?.[sec] || !data.log.some(e => e.sec === sec)) return;
+    const { boardHTML } = await import('./groups.js');
+    hg.innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">${icon('trophy')} مسابقة المجموعات · شعبة ${esc(sec)}</h2><span class="spacer"></span><a class="small" href="#/groups">التفاصيل</a></div>${boardHTML(G.totals(data, sec))}</div>`;
+  }).catch(() => {});
 
   el.querySelector('#homeSearch')?.addEventListener('submit', e => {
     e.preventDefault(); const q = e.target.querySelector('input').value.trim(); if (q) location.hash = `#/search?q=${encodeURIComponent(q)}`;

@@ -1,9 +1,16 @@
 // محاولات الطلاب (للمدرب): قراءة المحاولات من Google Sheet الخاص بالمدرب
 import { esc, icon } from './_shared.js';
-import { toast, fmtDate } from '../core/util.js';
+import { toast, fmtDate, download } from '../core/util.js';
 import { configured, getKey, setKey, fetchAttempts } from '../core/attempts.js';
 
 const SECS = ['25', '27', '28', '29', '30'];
+// أنواع المحاولات للفرز
+const KINDS = [
+  ['', 'الكل'],
+  ['official', 'الاختبار الرسمي', r => r.kind === 'الاختبار الرسمي'],
+  ['mock', 'الاختبارات التجريبية', r => r.kind === 'اختبار تجريبي'],
+  ['train', 'التدريبات', r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind)]
+];
 
 export const SCRIPT = `// منصة رياضيات 101: استقبال محاولات الطلاب
 const KEY = 'اكتب-هنا-كلمة-سر-من-اختيارك';
@@ -74,15 +81,17 @@ export async function render(el, _parts, params = {}) {
   }
   const sec = SECS.includes(params.sec) ? params.sec : '';
   const q = (params.q || '').trim();
-  const list = rows.filter(r => (!sec || r.sec === sec) && (!q || String(r.name).includes(q))).sort((a, b) => b.at - a.at);
+  const kind = KINDS.find(k => k[0] === params.kind) || KINDS[0];
+  const list = rows.filter(r => (!sec || r.sec === sec) && (!q || String(r.name).includes(q)) && (!kind[2] || kind[2](r))).sort((a, b) => b.at - a.at);
 
   // ملخص لكل طالب
   const per = {};
   list.forEach(r => { const k = `${r.sec}|${r.name}`; (per[k] ||= { sec: r.sec, name: r.name, n: 0, sum: 0, last: 0 }); per[k].n++; per[k].sum += +r.pct || 0; per[k].last = Math.max(per[k].last, r.at); });
   const students = Object.values(per).sort((a, b) => b.n - a.n);
-  const link = (s, qq = q) => `#/attempts?${new URLSearchParams({ ...(s ? { sec: s } : {}), ...(qq ? { q: qq } : {}) })}`;
+  const link = (s, qq = q, kk = kind[0]) => `#/attempts?${new URLSearchParams({ ...(s ? { sec: s } : {}), ...(qq ? { q: qq } : {}), ...(kk ? { kind: kk } : {}) })}`;
 
   body.innerHTML = `
+    <div class="toc">${KINDS.map(k => `<a href="${link(sec, q, k[0])}" class="${k[0] === kind[0] ? 'chip-ok' : ''}">${k[1]}</a>`).join('')}</div>
     <div class="toc"><a href="${link('')}" class="${!sec ? 'chip-ok' : ''}">كل الشعب</a>${SECS.map(s => `<a href="${link(s)}" class="${s === sec ? 'chip-ok' : ''}">شعبة ${s}</a>`).join('')}</div>
     <form class="card row" id="sf" style="gap:8px"><input class="input" name="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" style="flex:1"><button class="btn">بحث</button><a class="btn btn-ghost" href="${link(sec, '')}">${icon('refresh')}</a></form>
     <div class="grid g3">
@@ -94,8 +103,15 @@ export async function render(el, _parts, params = {}) {
       ${students.map(s => `<tr><td><a href="${link(sec, s.name)}">${esc(s.name)}</a></td><td>${esc(s.sec)}</td><td>${s.n}</td><td><b>${Math.round(s.sum / s.n)}%</b></td><td class="small muted">${fmtDate(s.last)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
     <div class="card"><h2>كل المحاولات</h2>${list.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>النوع</th><th>الموضوع</th><th>النتيجة</th><th>المدة</th><th>الخروج</th><th>الوقت</th></tr>
       ${list.slice(0, 300).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.sec)}</td><td class="small">${esc(r.kind)}</td><td class="small">${esc(r.topic)}</td><td><b>${r.correct}/${r.total}</b> <span class="muted small">(${r.pct}%)</span></td><td class="small">${Math.round((+r.secs || 0) / 60)} د</td><td class="small">${r.leaves === '' || r.leaves == null ? '—' : `<b style="color:${+r.leaves ? '#c0392b' : 'var(--green)'}">${r.leaves}</b>${+r.away ? ` <span class="muted">(${r.away} ث)</span>` : ''}`}</td><td class="small muted">${fmtDate(r.at)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
+    <div class="card"><h2>تنزيل الدرجات (Excel)</h2>
+      <p class="small muted">ملف لكل الطلاب${sec ? ` في شعبة ${sec}` : ''}: سطر لكل طالب، مرتب بالشعبة ثم الاسم.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" data-dl="official">درجات الاختبار الرسمي</button>
+        <button class="btn btn-sm" data-dl="all">ملخص كل الطلاب (تدريبات واختبارات)</button>
+      </div></div>
     <p class="small muted">الجدول الكامل في Google Sheet «محاولات رياضيات 101» على حسابك. <a href="#" id="lk">تغيير كلمة السر على هذا الجهاز</a></p>`;
   body.querySelector('#sf').addEventListener('submit', e => { e.preventDefault(); location.hash = link(sec, e.target.q.value.trim()); });
+  body.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => exportCsv(rows, sec, b.dataset.dl)));
   body.querySelector('#lk').addEventListener('click', e => { e.preventDefault(); setKey(''); render(el, _parts, params); });
 }
 
@@ -110,4 +126,36 @@ function bindCopy(root) {
   root.querySelector('#cp')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(SCRIPT); toast('نُسخ الكود', 'ok'); } catch { toast('انسخ الكود يدويًا من المربع', 'info'); }
   });
+}
+
+// ===== تنزيل الدرجات كملف CSV يفتح في Excel =====
+function exportCsv(rows, sec, type) {
+  const R = rows.filter(r => !sec || r.sec === sec);
+  const by = {};
+  R.forEach(r => { const k = `${r.sec}|${String(r.name).trim()}`; (by[k] ||= []).push(r); });
+  const keys = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar'));
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const stamp = t => new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+  let head, lines;
+  if (type === 'official') {
+    head = ['الشعبة', 'الاسم', 'الدرجة', 'من', 'النسبة %', 'وقت التسليم', 'المدة (دقيقة)', 'مرات الخروج', 'مدة الخروج (ثانية)', 'عدد المحاولات', 'ملاحظة'];
+    lines = keys.map(k => {
+      const o = by[k].filter(r => r.kind === 'الاختبار الرسمي').sort((a, b) => a.at - b.at);
+      if (!o.length) return null;
+      const f = o[0]; // المحاولة الأولى هي المعتمدة
+      const note = [o.length > 1 ? `له ${o.length} محاولات (المعتمدة الأولى)` : '', +f.leaves >= 3 ? 'خروج متكرر من الصفحة' : ''].filter(Boolean).join('، ');
+      return [f.sec, f.name, f.correct, f.total, f.pct, stamp(f.at), Math.round((+f.secs || 0) / 60), f.leaves, f.away, o.length, note];
+    }).filter(Boolean);
+  } else {
+    head = ['الشعبة', 'الاسم', 'عدد التدريبات', 'متوسط التدريبات %', 'عدد الاختبارات التجريبية', 'متوسط التجريبية %', 'درجة الاختبار الرسمي', 'آخر نشاط'];
+    lines = keys.map(k => {
+      const a = by[k], tr = a.filter(r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind)), mk = a.filter(r => r.kind === 'اختبار تجريبي');
+      const of = a.filter(r => r.kind === 'الاختبار الرسمي').sort((x, y) => x.at - y.at)[0];
+      const avg = L => (L.length ? Math.round(L.reduce((s, r) => s + (+r.pct || 0), 0) / L.length) : '');
+      return [a[0].sec, a[0].name, tr.length, avg(tr), mk.length, avg(mk), of ? `${of.correct}/${of.total}` : '', stamp(Math.max(...a.map(r => +r.at)))];
+    });
+  }
+  if (!lines.length) return toast(type === 'official' ? 'لا توجد محاولات في الاختبار الرسمي بعد' : 'لا توجد محاولات بعد', 'info');
+  const csv = '\uFEFF' + [head, ...lines].map(l => l.map(cell).join(',')).join('\r\n');
+  download(`${type === 'official' ? 'درجات-الاختبار-الرسمي' : 'ملخص-الطلاب'}${sec ? '-شعبة-' + sec : ''}.csv`, csv, 'text/csv;charset=utf-8');
 }

@@ -6,12 +6,13 @@ import { loadConfig, sectionHidden } from './core/config.js';
 import { gate, currentSection, isTrainer } from './core/gate.js';
 import { initStats, pageview, statEvent } from './core/stats.js';
 import { setAssess } from './engine/gen-core.js';
+import { flush as flushAttempts } from './core/attempts.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 // أقسام شخصية للطالب (تقدمه وأخطاؤه وخطته) لا تظهر للمدرب
 export const STUDENT_ONLY = ['mistakes', 'plan', 'progress'];
 // أقسام للمدرب فقط
-export const TRAINER_ONLY = ['admin', 'class'];
+export const TRAINER_ONLY = ['admin', 'class', 'attempts'];
 export const SECTIONS = [
   ['home', 'الرئيسية', 'home', 'home'],
   ['lessons', 'الدروس', 'book', 'lessons'],
@@ -25,6 +26,7 @@ export const SECTIONS = [
   ['plan', 'خطة المذاكرة', 'calendar', 'plan', true],
   ['groups', 'مسابقة المجموعات', 'trophy', 'groups'],
   ['class', 'وضع العرض في القاعة', 'screen', 'class'],
+  ['attempts', 'محاولات الطلاب', 'doc', 'attempts'],
   ['progress', 'تقدمي', 'chart', 'progress'],
   ['enrich', 'إثراء: قصة الرياضيات', 'star', 'enrich', true],
   ['admin', 'لوحة المدرب', 'shield', 'admin']
@@ -32,7 +34,7 @@ export const SECTIONS = [
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 
@@ -109,6 +111,7 @@ async function init() {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   }
   initStats();
+  setTimeout(flushAttempts, 3000); addEventListener('online', flushAttempts);
   if (!(await gate())) return;
   if (currentSection() && !isTrainer()) statEvent(`section-${currentSection()}`, `فتح المنصة — شعبة ${currentSection()}`);
   await loadConfig();

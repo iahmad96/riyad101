@@ -3,6 +3,7 @@ import { renderQuestion } from './runner.js';
 import { makeQ, SKILLS, bookQ, BOOK_ALL } from './bank.js';
 import { md } from '../core/mathx.js';
 import { esc } from '../core/util.js';
+import { needName, recordAttempt } from '../core/attempts.js';
 
 /**
  * @param {HTMLElement} el
@@ -13,6 +14,7 @@ export function runSession(el, qs, opts = {}) {
   let i = 0;
   const res = qs.map(() => null); // نتيجة المحاولة الأولى
   const mode = opts.mode || 'practice';
+  let t0 = Date.now();
 
   const similar = q => {
     if (q.gen && SKILLS[q.gen.skill]) return makeQ(q.gen.skill, q.gen.level);
@@ -61,6 +63,10 @@ export function runSession(el, qs, opts = {}) {
     const skipped = qs.filter((_, k) => res[k] === null);
     const pct = qs.length ? Math.round((correct / qs.length) * 100) : 0;
     opts.onFinish?.({ correct, total: qs.length, answered, pct, wrong, skipped, items: qs.map((q, k) => ({ skill: q.skill, ok: res[k] })) });
+    if (opts.record) {
+      const names = [...new Set(qs.map(q => q.skillName).filter(Boolean))];
+      recordAttempt({ kind: opts.record, topic: opts.topic || (names.slice(0, 3).join('، ') + (names.length > 3 ? ` (+${names.length - 3})` : '')), correct, total: qs.length, secs: (Date.now() - t0) / 1000 });
+    }
     el.innerHTML = `
       <div class="card">
         <div class="result-hero"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
@@ -77,5 +83,5 @@ export function runSession(el, qs, opts = {}) {
     el.querySelector('[data-act=retry]')?.addEventListener('click', () => runSession(el, wrong.map(similar), { ...opts, title: 'إعادة التدريب على الأخطاء' }));
     el.querySelector('[data-act=again]')?.addEventListener('click', () => opts.restart());
   }
-  show();
+  if (opts.record) needName(el, () => { t0 = Date.now(); show(); }); else show();
 }

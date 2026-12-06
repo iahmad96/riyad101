@@ -1,3 +1,4 @@
+import { needName, recordAttempt } from '../core/attempts.js';
 import { COURSE, ALL_LESSONS, lessonById, SKILLS, store, esc, md, icon, pctBar, skillLink } from './_shared.js';
 import { buildSet, makeQ, skillsOfUnit, skillAllowed } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
@@ -85,7 +86,7 @@ export function render(el, _, params) {
     el.querySelectorAll('.card').forEach(c => { if (c !== f) c.hidden = true; });
     const box = el.querySelector('#ex');
     const meta = { title, type: t, mode, minutes, units };
-    if (mode === 'sim') runSim(box, qs, meta); else runTrain(box, qs, meta);
+    needName(box, () => { if (mode === 'sim') runSim(box, qs, meta); else runTrain(box, qs, meta); });
   });
   return () => clearInterval(timerId);
 }
@@ -142,6 +143,7 @@ function runSim(box, qs, meta) {
 function showResults(box, results, meta, seconds) {
   clearInterval(timerId);
   const total = results.length, correct = results.filter(r => r.ok).length, blank = results.filter(r => r.blank).length;
+  recordAttempt({ kind: 'اختبار تجريبي', topic: meta.title, correct, total, secs: seconds });
   const marks = getConfig().exam.totalMarks || 100;
   const pct = Math.round((correct / total) * 100);
   const by = (key) => { const m = {}; results.forEach(r => { const k = r.q[key]; if (!k) return; (m[k] ||= { c: 0, t: 0 }); m[k].t++; if (r.ok) m[k].c++; }); return m; };

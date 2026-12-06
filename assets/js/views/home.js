@@ -30,6 +30,7 @@ export function render(el) {
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <a class="btn" href="#/groups">${icon('trophy')} نقاط المجموعات</a>
           <a class="btn" href="#/class">${icon('screen')} وضع العرض في القاعة</a>
+          <a class="btn" href="#/attempts">${icon('doc')} محاولات الطلاب</a>
           <a class="btn" href="#/admin">${icon('shield')} لوحة المدرب</a>
           <a class="btn" href="https://math101.goatcounter.com" target="_blank" rel="noopener">${icon('chart')} إحصائيات الدخول</a>
         </div>

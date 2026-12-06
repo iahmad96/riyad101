@@ -71,7 +71,7 @@ export function render(el, _, params) {
     if (type) qs = qs.filter(q => (type === 'mcq') === (q.ans.type === 'mcq'));
     if (!qs.length) { toast('لم يتم العثور على أسئلة بهذه الخيارات. غيّر نوع السؤال أو المستوى.', 'bad'); return; }
     f.hidden = true;
-    runSession(el.querySelector('#sess'), qs, { title: 'تدريب', restart: () => { el.querySelector('#sess').innerHTML = ''; f.hidden = false; }, backHref: '#/practice' });
+    runSession(el.querySelector('#sess'), qs, { title: 'تدريب', record: 'تدريب', restart: () => { el.querySelector('#sess').innerHTML = ''; f.hidden = false; }, backHref: '#/practice' });
   });
 }
 
@@ -84,7 +84,7 @@ function startDaily(el) {
   while (qs.length < 5) { const s = pick(nl.skills); qs.push(makeQ(s, qs.length < 3 ? 1 : 2)); }
   el.innerHTML = `<div class="page-head"><h1>التدريب اليومي</h1><p class="muted">مزيج من أخطائك المستحقة للمراجعة ومهاراتك الأضعف ودرس «${esc(nl.title)}».</p></div><div id="sess"></div>`;
   runSession(el.querySelector('#sess'), qs, {
-    title: 'تدريب اليوم', backHref: '#/',
+    title: 'تدريب اليوم', record: 'تدريب يومي', backHref: '#/',
     onFinish: r => { store.state.daily = { date: today(), score: r.correct, total: r.total }; store.save(); }
   });
 }
@@ -94,7 +94,7 @@ function startWeak(el) {
   if (!w.length) { el.innerHTML = '<div class="empty"><h2>لا توجد نقاط ضعف مسجلة</h2><p>حل بعض التدريبات أولًا لتحديد المهارات التي تحتاج إلى مراجعة.</p><a class="btn btn-primary" href="#/practice">التدريبات</a></div>'; return; }
   const qs = w.flatMap(x => [makeQ(x.id, 1), makeQ(x.id, 2)]).slice(0, 10);
   el.innerHTML = `<div class="page-head"><h1>تدريب على نقاط الضعف</h1><p class="muted">${w.map(x => esc(skillTitle(x.s))).join('، ')}</p></div><div id="sess"></div>`;
-  runSession(el.querySelector('#sess'), qs, { title: 'نقاط الضعف', backHref: '#/progress' });
+  runSession(el.querySelector('#sess'), qs, { title: 'نقاط الضعف', record: 'تدريب', backHref: '#/progress' });
 }
 
 function startBook(el, lessonId) {
@@ -102,5 +102,5 @@ function startBook(el, lessonId) {
   const pool = l ? bookBySkills(l.skills).filter(b => b[0] === l.unit) : [];
   if (!pool.length) { el.innerHTML = '<div class="empty"><h2>لا توجد تمارين</h2></div>'; return; }
   el.innerHTML = `<div class="page-head"><h1>تمارين الحقيبة: ${esc(l.title)}</h1><p class="muted">${pool.length} تمارين بترتيب الحقيبة (يتم خلط ترتيب الخيارات).</p></div><div id="sess"></div>`;
-  runSession(el.querySelector('#sess'), pool.map(b => bookQ(b)), { title: 'تمارين الحقيبة', backHref: `#/lesson/${lessonId}` });
+  runSession(el.querySelector('#sess'), pool.map(b => bookQ(b)), { title: 'تمارين الحقيبة', record: 'تمارين الحقيبة', backHref: `#/lesson/${lessonId}` });
 }

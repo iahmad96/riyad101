@@ -1,0 +1,110 @@
+// محاولات الطلاب (للمدرب): قراءة المحاولات من Google Sheet الخاص بالمدرب
+import { esc, icon } from './_shared.js';
+import { toast, fmtDate } from '../core/util.js';
+import { configured, getKey, setKey, fetchAttempts } from '../core/attempts.js';
+
+const SECS = ['25', '27', '28', '29', '30'];
+
+export const SCRIPT = `// منصة رياضيات 101: استقبال محاولات الطلاب
+const KEY = 'اكتب-هنا-كلمة-سر-من-اختيارك';
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('المحاولات');
+  if (!sh) {
+    sh = ss.insertSheet('المحاولات');
+    sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف']);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    sheet_().appendRow([new Date(d.at), String(d.sec).slice(0, 10), String(d.name).slice(0, 60), String(d.kind).slice(0, 30),
+      String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40)]);
+  } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
+
+function doGet(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  if (e.parameter.key !== KEY) return out({ error: 'key' });
+  const v = sheet_().getDataRange().getValues();
+  v.shift();
+  return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9] })) });
+}`;
+
+const setupHTML = () => `
+  <div class="card">
+    <h2>تجهيز التسجيل (مرة واحدة، حوالي 10 دقائق من الكمبيوتر)</h2>
+    <ol class="small" style="line-height:2">
+      <li>افتح <a href="https://sheets.new" target="_blank" rel="noopener">Google Sheets جديد</a> وسمّه «محاولات رياضيات 101».</li>
+      <li>من القائمة: <b>Extensions ← Apps Script</b> (الإضافات ← برمجة التطبيقات).</li>
+      <li>احذف الموجود، والصق الكود التالي، وغيّر <b>KEY</b> لكلمة سر من اختيارك، ثم احفظ.</li>
+      <li>اضغط <b>Deploy ← New deployment</b>، واختر النوع <b>Web app</b>.</li>
+      <li><b>Execute as: Me</b>، و<b>Who has access: Anyone</b>، ثم <b>Deploy</b> ووافق على الصلاحيات.</li>
+      <li>انسخ رابط <b>Web app URL</b> (ينتهي بـ <span dir="ltr">/exec</span>) وأرسله لـ Claude ليضيفه للمنصة.</li>
+    </ol>
+    <div class="row"><b class="small">الكود</b><span class="spacer"></span><button class="btn btn-sm" id="cp">نسخ الكود</button></div>
+    <pre class="code" dir="ltr" style="max-height:260px;overflow:auto;font-size:.75rem;background:var(--surface-2);padding:10px;border-radius:10px">${esc(SCRIPT)}</pre>
+  </div>`;
+
+export async function render(el, _parts, params = {}) {
+  el.innerHTML = `<div class="page-head"><h1>${icon('doc')} محاولات الطلاب <span class="chip-ok small">تجربة</span></h1>
+    <p class="muted">كل طالب يكتب اسمه قبل التدريب أو الاختبار التجريبي، وتصلك نتيجة كل محاولة هنا وفي Google Sheet الخاص بك.</p></div>
+    <div id="body"></div>`;
+  const body = el.querySelector('#body');
+  if (!configured()) { body.innerHTML = setupHTML(); bindCopy(body); return; }
+  if (!getKey()) return keyForm(body, () => render(el, _parts, params));
+
+  body.innerHTML = '<div class="card"><p class="muted">جارٍ تحميل المحاولات…</p></div>';
+  let rows;
+  try { rows = await fetchAttempts(); }
+  catch (e) {
+    if (e.message === 'key') { setKey(''); toast('كلمة السر غير صحيحة', 'bad'); return keyForm(body, () => render(el, _parts, params)); }
+    body.innerHTML = `<div class="card"><p>تعذر تحميل المحاولات. تأكد من الإنترنت وحاول مرة أخرى.</p><button class="btn" id="re">إعادة المحاولة</button></div>`;
+    body.querySelector('#re').addEventListener('click', () => render(el, _parts, params)); return;
+  }
+  const sec = SECS.includes(params.sec) ? params.sec : '';
+  const q = (params.q || '').trim();
+  const list = rows.filter(r => (!sec || r.sec === sec) && (!q || String(r.name).includes(q))).sort((a, b) => b.at - a.at);
+
+  // ملخص لكل طالب
+  const per = {};
+  list.forEach(r => { const k = `${r.sec}|${r.name}`; (per[k] ||= { sec: r.sec, name: r.name, n: 0, sum: 0, last: 0 }); per[k].n++; per[k].sum += +r.pct || 0; per[k].last = Math.max(per[k].last, r.at); });
+  const students = Object.values(per).sort((a, b) => b.n - a.n);
+  const link = (s, qq = q) => `#/attempts?${new URLSearchParams({ ...(s ? { sec: s } : {}), ...(qq ? { q: qq } : {}) })}`;
+
+  body.innerHTML = `
+    <div class="toc"><a href="${link('')}" class="${!sec ? 'chip-ok' : ''}">كل الشعب</a>${SECS.map(s => `<a href="${link(s)}" class="${s === sec ? 'chip-ok' : ''}">شعبة ${s}</a>`).join('')}</div>
+    <form class="card row" id="sf" style="gap:8px"><input class="input" name="q" placeholder="ابحث باسم الطالب" value="${esc(q)}" style="flex:1"><button class="btn">بحث</button><a class="btn btn-ghost" href="${link(sec, '')}">${icon('refresh')}</a></form>
+    <div class="grid g3">
+      <div class="card"><small class="muted">المحاولات</small><h2 style="margin:0">${list.length}</h2></div>
+      <div class="card"><small class="muted">الطلاب</small><h2 style="margin:0">${students.length}</h2></div>
+      <div class="card"><small class="muted">متوسط النتيجة</small><h2 style="margin:0">${list.length ? Math.round(list.reduce((s, r) => s + (+r.pct || 0), 0) / list.length) : 0}%</h2></div>
+    </div>
+    <div class="card"><h2>الطلاب</h2>${students.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>المحاولات</th><th>المتوسط</th><th>آخر محاولة</th></tr>
+      ${students.map(s => `<tr><td><a href="${link(sec, s.name)}">${esc(s.name)}</a></td><td>${esc(s.sec)}</td><td>${s.n}</td><td><b>${Math.round(s.sum / s.n)}%</b></td><td class="small muted">${fmtDate(s.last)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
+    <div class="card"><h2>كل المحاولات</h2>${list.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>النوع</th><th>الموضوع</th><th>النتيجة</th><th>المدة</th><th>الوقت</th></tr>
+      ${list.slice(0, 300).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.sec)}</td><td class="small">${esc(r.kind)}</td><td class="small">${esc(r.topic)}</td><td><b>${r.correct}/${r.total}</b> <span class="muted small">(${r.pct}%)</span></td><td class="small">${Math.round((+r.secs || 0) / 60)} د</td><td class="small muted">${fmtDate(r.at)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
+    <p class="small muted">الجدول الكامل في Google Sheet «محاولات رياضيات 101» على حسابك. <a href="#" id="lk">تغيير كلمة السر على هذا الجهاز</a></p>`;
+  body.querySelector('#sf').addEventListener('submit', e => { e.preventDefault(); location.hash = link(sec, e.target.q.value.trim()); });
+  body.querySelector('#lk').addEventListener('click', e => { e.preventDefault(); setKey(''); render(el, _parts, params); });
+}
+
+function keyForm(body, done) {
+  body.innerHTML = `<form class="card" id="kf" style="max-width:520px"><h2>كلمة سر المحاولات</h2>
+    <p class="muted small">نفس الكلمة التي وضعتها في KEY داخل كود Apps Script. تُحفظ في هذا الجهاز فقط.</p>
+    <input class="input" name="k" type="password" required style="width:100%;margin:6px 0 12px"><button class="btn btn-primary">دخول</button></form>`;
+  body.querySelector('#kf').addEventListener('submit', e => { e.preventDefault(); setKey(e.target.k.value); done(); });
+}
+
+function bindCopy(root) {
+  root.querySelector('#cp')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(SCRIPT); toast('نُسخ الكود', 'ok'); } catch { toast('انسخ الكود يدويًا من المربع', 'info'); }
+  });
+}

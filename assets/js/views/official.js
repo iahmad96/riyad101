@@ -100,7 +100,12 @@ function exam(el, s, preview) {
   }
   s.resumedOnce = true; persist();
 
-  el.innerHTML = `
+  // علامة مائية باسم الطالب وشعبته (تكشف مصدر أي صورة تنتشر)
+  const wmText = preview ? 'معاينة المدرب' : `${getName() || ''} · شعبة ${currentSection() || ''}`;
+  const wmSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="150"><text x="130" y="80" text-anchor="middle" transform="rotate(-25 130 75)" font-family="IBM Plex Sans Arabic, sans-serif" font-size="15" fill="#64748b" fill-opacity="0.16">${wmText.replace(/[<&>"]/g, '')}</text></svg>`;
+  const wm = `<div class="exam-wm" aria-hidden="true" style="background-image:url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(wmSvg)}')"></div>`;
+
+  el.innerHTML = wm + `
     <div class="exam-bar"><b>الاختبار الرسمي</b><span class="spacer"></span><span class="muted small">الوقت المتبقي</span><span class="timer">--:--</span></div>
     <div id="warn"></div>
     <div class="bar" style="margin:8px 0"><i id="prog"></i></div>
@@ -118,6 +123,7 @@ function exam(el, s, preview) {
   };
   const submit = auto => {
     cleanup();
+    el.querySelector('.exam-wm')?.remove();
     const results = s.qs.map((q, i) => grade(q, s.vals[i]));
     const correct = results.filter(r => r.ok).length, total = s.qs.length;
     s.submitted = Date.now();

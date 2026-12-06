@@ -41,10 +41,10 @@ function insertAt(inp, text) {
   inp.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-const kbStartsOpen = type => !['mcq', 'matrix'].includes(type) && store.state.settings.mathkb === true && matchMedia('(pointer:coarse)').matches;
+const kbStartsOpen = type => !['mcq', 'matrix'].includes(type) && store.state.settings.keyboard !== false && matchMedia('(pointer:coarse)').matches;
 
 function inputHTML(q, idx) {
-  // لوحة الجوال: تظهر لوحة مفاتيح النظام دائمًا، إلا إذا فتح الطالب لوحة الرموز ⌨ بنفسه (خانات المصفوفة تستخدم لوحة النظام دائمًا)
+  // الجوال: لوحة الرموز الرياضية ظاهرة افتراضيًا (وتُخفى لوحة النظام)، ويمكن إغلاقها بزر ⌨ لاستخدام لوحة النظام. خانات المصفوفة تستخدم لوحة النظام دائمًا
   const a = q.ans, kbOn = kbStartsOpen(a.type);
   const im = kbOn ? 'none' : 'text';
   const field = (ph, i = 0, lab = '') => `
@@ -115,7 +115,6 @@ export function renderQuestion(el, q, opts = {}) {
   let lastFocus = card.querySelector('.ans-in');
 
   // إظهار لوحة المفاتيح تلقائيًا على الأجهزة اللمسية
-  if (kbw && store.state.settings.keyboard !== false && matchMedia('(pointer:coarse)').matches) kbw.hidden = false;
 
   // استعادة قيمة سابقة (وضع المحاكاة)
   const restore = v => {
@@ -181,7 +180,7 @@ export function renderQuestion(el, q, opts = {}) {
     if (act === 'kb') {
       kbw.hidden = !kbw.hidden;
       const on = !kbw.hidden;
-      store.setSetting('mathkb', on);
+      store.setSetting('keyboard', on);
       card.querySelectorAll('.ans-in').forEach(i => { i.setAttribute('inputmode', on && matchMedia('(pointer:coarse)').matches ? 'none' : 'text'); if (!on) { i.blur(); i.focus(); } });
     }
   });

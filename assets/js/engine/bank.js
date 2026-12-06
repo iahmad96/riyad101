@@ -94,3 +94,34 @@ export function buildSet({ skills = [], units = [], count = 10, levels = [1, 2, 
   }
   return shuffle(out).slice(0, count);
 }
+
+
+/**
+ * أسئلة اختبار بمهارات غير مكررة قدر الإمكان، مع توزيع للمستويات.
+ * الاختيار موزون (مهارة وزنها أكبر تظهر أكثر)، ولا تتكرر مهارة إلا إذا كانت المهارات أقل من عدد الأسئلة،
+ * وعندها تُوزَّع المكررات بحيث لا تتجاور.
+ */
+export function buildExamSet({ skills, count, mix = { 1: 30, 2: 50, 3: 20 } }) {
+  const sk = [...new Set(skills)].filter(s => SKILLS[s] && skillAllowed(s));
+  if (!sk.length) return [];
+  // ترتيب موزون عشوائي (Efraimidis–Spirakis)
+  const ranked = sk.map(s => ({ s, k: Math.random() ** (1 / skillWeight(s)) })).sort((a, b) => b.k - a.k).map(x => x.s);
+  const chosen = [];
+  while (chosen.length < count) chosen.push(...ranked.slice(0, count - chosen.length));
+  // توزيع المستويات
+  const sum = (+mix[1] + +mix[2] + +mix[3]) || 100;
+  const lv = [];
+  [1, 2, 3].forEach(l => { for (let i = 0; i < Math.round(count * (+mix[l] / sum)); i++) lv.push(l); });
+  while (lv.length < count) lv.push(2);
+  const levels = shuffle(lv).slice(0, count);
+  const qs = chosen.map((s, i) => {
+    const av = SKILLS[s].levels;
+    const want = levels[i];
+    const l = av.includes(want) ? want : av.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+    return makeQ(s, l);
+  });
+  // ترتيب عشوائي مع تجنب تجاور نفس المهارة
+  let out = shuffle(qs);
+  for (let t = 0; t < 50 && out.some((q, i) => i && q.skill === out[i - 1].skill); t++) out = shuffle(qs);
+  return out;
+}

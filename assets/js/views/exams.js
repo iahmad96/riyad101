@@ -1,6 +1,6 @@
 import { needName, recordAttempt } from '../core/attempts.js';
 import { COURSE, ALL_LESSONS, lessonById, SKILLS, store, esc, md, icon, pctBar, skillLink } from './_shared.js';
-import { buildSet, makeQ, skillsOfUnit, skillAllowed } from '../engine/bank.js';
+import { buildSet, buildExamSet, makeQ, skillsOfUnit, skillAllowed } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
 import { runSession } from '../engine/session.js';
 import { answerMd } from '../core/checker.js';
@@ -79,8 +79,10 @@ export function render(el, _, params) {
     const sum = (+mix[1] + +mix[2] + +mix[3]) || 100;
     const bookN = Math.round(count * (E.bookShare ?? 0.35));
     let qs = buildSet({ skills, units, count: bookN, levels: [1, 2, 3], includeBook: true, bookShare: 1 }).filter(q => q.src !== 'gen');
-    [1, 2, 3].forEach(lv => { const n = Math.round((count - qs.length) * (+mix[lv] / sum)); if (n > 0) qs.push(...buildSet({ skills, count: n, levels: [lv], includeBook: false })); });
-    for (let g = 0; qs.length < count && g < 20; g++) qs.push(...buildSet({ skills, count: count - qs.length, levels: [1, 2, 3], includeBook: false }));
+    // تمارين الحقيبة أولًا، ثم أسئلة مولّدة بمهارات غير مكررة قدر الإمكان (مع استبعاد مهارات تمارين الحقيبة)
+    const used = new Set(qs.map(q => q.skill));
+    const rest = skills.filter(s => !used.has(s));
+    qs.push(...buildExamSet({ skills: rest.length >= count - qs.length ? rest : skills, count: count - qs.length, mix }));
     qs = shuffle(qs).slice(0, count);
     f.hidden = true; el.querySelector('.page-head').hidden = true;
     el.querySelectorAll('.card').forEach(c => { if (c !== f) c.hidden = true; });

@@ -11,16 +11,21 @@ export function skill(def) {
 // ===== نطاق التقييم: يُفعَّل في التدريبات والواجبات والاختبارات، ويُعطَّل في الدروس والتأسيس =====
 import { ASSESS_SCOPE_ON, EXCLUDED_SKILLS, EXCLUDED_BOOK, ASSESS_NAMES, SKILL_WEIGHTS } from '../../../content/scope.js';
 let ASSESS = false;
-// في التدريبات والاختبارات: أعداد أصغر (الموجب حتى 7، والسالب حتى −4) دون المساس بالنطاقات الصغيرة أصلًا
-const CAP_POS = 7, CAP_NEG = -4;
+// في التدريبات والاختبارات: أعداد أصغر (الموجب حتى 7، والسالب حتى −3) وأعداد سالبة أقل (احتمال السالب 20%) دون المساس بالنطاقات الصغيرة أصلًا
+const CAP_POS = 7, CAP_NEG = -3, NEG_SHARE = 0.2;
 function cap(a, b) {
   if (!ASSESS) return [a, b];
   if (b > CAP_POS && a <= CAP_POS) b = Math.max(a, CAP_POS);
   if (a < CAP_NEG && b >= CAP_NEG) a = Math.min(b, CAP_NEG);
   return [a, b];
 }
-export const rint = (a, b) => { const [A, B] = cap(a, b); return rint0(A, B); };
-export const rnz = (a, b) => { const [A, B] = cap(a, b); return (A === 0 && B === 0) ? rnz0(a, b) : rnz0(A, B); };
+function biased(A, B, nz) {
+  // نطاق يشمل سالبًا وموجبًا: نختار السالب بنسبة NEG_SHARE فقط
+  if (ASSESS && A < 0 && B > 0) return Math.random() < NEG_SHARE ? rint0(A, -1) : rint0(nz ? 1 : 0, B);
+  return nz ? rnz0(A, B) : rint0(A, B);
+}
+export const rint = (a, b) => { const [A, B] = cap(a, b); return biased(A, B, false); };
+export const rnz = (a, b) => { const [A, B] = cap(a, b); return (A === 0 && B === 0) ? rnz0(a, b) : biased(A, B, true); };
 export function setAssess(v) { ASSESS = !!v && ASSESS_SCOPE_ON; }
 export const isAssess = () => ASSESS;
 export const skillAllowed = id => !ASSESS || !EXCLUDED_SKILLS.includes(id);

@@ -1,6 +1,6 @@
 // الاختبار الرسمي من البيت
 import { COURSE, ALL_LESSONS, SKILLS, esc, md, icon } from './_shared.js';
-import { buildSet } from '../engine/bank.js';
+import { buildExamSet } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
 import { fmtTime, toast, ask, shuffle } from '../core/util.js';
 import { currentSection, isTrainer } from '../core/gate.js';
@@ -30,10 +30,7 @@ export function officialStatus() {
 function buildExam() {
   const skills = [...X.units.flatMap(u => Object.values(SKILLS).filter(s => s.unit === u).map(s => s.id)),
     ...X.lessons.flatMap(l => ALL_LESSONS.find(x => x.id === l)?.skills || [])];
-  const qs = [];
-  for (const [lv, share] of Object.entries(X.levels)) qs.push(...buildSet({ skills, count: Math.round(X.count * share), levels: [+lv], includeBook: false }));
-  for (let g = 0; qs.length < X.count && g < 20; g++) qs.push(...buildSet({ skills, count: X.count - qs.length, levels: [2], includeBook: false }));
-  return shuffle(qs).slice(0, X.count);
+  return buildExamSet({ skills, count: X.count, mix: { 1: X.levels[1] * 100, 2: X.levels[2] * 100, 3: X.levels[3] * 100 } });
 }
 
 let timerId = null, unbind = null;

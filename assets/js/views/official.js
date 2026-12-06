@@ -64,7 +64,6 @@ export function render(el, _p, params = {}) {
         <li>سؤال واحد في كل مرة، <b>ولا يمكن الرجوع</b> للسؤال السابق.</li>
         <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
         <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
-        <li><b>الخروج من صفحة الاختبار يُسجَّل</b> (فتح تطبيق آخر أو تبويب آخر) ويظهر للمدرب مع نتيجتك.</li>
         <li>أسئلتك مختلفة عن أسئلة زملائك.</li>
         <li>قد يطلب منك المدرب في المحاضرة حل سؤال مشابه أمامه للتحقق.</li>
       </ul>
@@ -108,7 +107,8 @@ function exam(el, s, preview) {
     <div class="qslot"></div>
     <div class="row" style="margin-top:12px"><span class="muted small" id="cnt"></span><span class="spacer"></span><button class="btn btn-primary" id="nx"></button></div>`;
   const slot = el.querySelector('.qslot'), timer = el.querySelector('.timer'), nx = el.querySelector('#nx');
-  const warn = () => { el.querySelector('#warn').innerHTML = s.leaves ? `<div class="fb fb-warn">خرجت من صفحة الاختبار ${s.leaves} ${s.leaves === 1 ? 'مرة' : 'مرات'}. يُسجَّل ذلك ويظهر للمدرب.</div>` : ''; };
+  // رصد الخروج يعمل بصمت: لا يظهر للطالب، ويصل العدد للمدرب مع النتيجة
+  const warn = () => { if (preview) el.querySelector('#warn').innerHTML = s.leaves ? `<div class="notice small">(معاينة المدرب) مرات الخروج: ${s.leaves}</div>` : ''; };
   const show = () => {
     const i = s.cur;
     renderQuestion(slot, s.qs[i], { mode: 'sim', number: i + 1, value: s.vals[i] ?? null, onChange: v => { s.vals[i] = v; persist(); } });
@@ -122,7 +122,7 @@ function exam(el, s, preview) {
     const correct = results.filter(r => r.ok).length, total = s.qs.length;
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
-    if (preview) { el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p>النتيجة: ${correct} من ${total}. مرات الخروج: ${s.leaves}.</p><a class="btn" href="#/official">إعادة المعاينة</a></div>`; return; }
+    if (preview) { el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p>النتيجة: ${correct} من ${total}. مرات الخروج: ${s.leaves} (لا يراها الطالب).</p><a class="btn" href="#/official">إعادة المعاينة</a></div>`; return; }
     save({ ...s, qs: undefined, vals: undefined }); // لا نحتفظ بالأسئلة بعد التسليم
     recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');

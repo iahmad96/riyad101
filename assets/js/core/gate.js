@@ -14,6 +14,10 @@ const SECTIONS = {
 };
 
 const KEY = 'riyad101:access:v1';
+const NAME = 'riyad101:student-name';
+const getName = () => { try { return localStorage.getItem(NAME) || ''; } catch { return ''; } };
+const cleanName = v => v.trim().replace(/\s+/g, ' ').slice(0, 60);
+const validName = v => cleanName(v).split(' ').length >= 2 && cleanName(v).length >= 5;
 
 async function sha(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -43,7 +47,10 @@ export async function gate() {
     return false;
   }
   const s = saved();
-  if (s && SECTIONS[s.section] === s.hash) return true;
+  if (s && SECTIONS[s.section] === s.hash) {
+    if (s.section === 'trainer' || getName()) return true;
+    return askNameOnly(page); // طالب داخل من قبل ولم يكتب اسمه
+  }
 
   const hidden = [...page.children];
   hidden.forEach(c => { c.dataset.gateHidden = c.hidden ? '1' : ''; c.hidden = true; });
@@ -56,6 +63,10 @@ export async function gate() {
         <option value="">اختر شعبتك</option>
         ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : 'شعبة ' + k}</option>`).join('')}
       </select>
+      <div id="gNameWrap">
+        <label class="small"><b>الاسم الثلاثي</b></label>
+        <input id="gName" class="ans-in" autocomplete="name" value="${esc(getName())}" placeholder="مثال: محمد أحمد علي" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit">
+      </div>
       <label class="small"><b>كلمة المرور</b></label>
       <input id="gPw" class="ans-in" type="password" inputmode="numeric" autocomplete="off" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit;direction:ltr;text-align:center" required>
       <div id="gMsg"></div>
@@ -63,15 +74,21 @@ export async function gate() {
       <p class="muted small" style="margin-top:12px;text-align:center">كلمة المرور خاصة بشعبتك، لا تشاركها مع غيرك.</p>
     </form>`);
   page.appendChild(box);
+  const secSel = box.querySelector('#gSec'), nameWrap = box.querySelector('#gNameWrap');
+  const syncName = () => { nameWrap.hidden = secSel.value === 'trainer'; };
+  secSel.addEventListener('change', syncName); syncName();
 
   return new Promise(resolve => {
     box.querySelector('#gateForm').addEventListener('submit', async e => {
       e.preventDefault();
       const sec = box.querySelector('#gSec').value;
+      const nm = box.querySelector('#gName').value;
+      if (sec !== 'trainer' && !validName(nm)) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اكتب اسمك الثنائي أو الثلاثي.</div>'; return; }
       const pw = box.querySelector('#gPw').value.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
       const h = await sha(`riyad101:${sec}:${pw}`);
       if (SECTIONS[sec] && SECTIONS[sec] === h) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
+        if (sec !== 'trainer') localStorage.setItem(NAME, cleanName(nm));
         import('./stats.js').then(m => m.statEvent(`login-section-${sec}`, `تسجيل دخول جديد — شعبة ${sec}`)).catch(() => {});
         box.remove();
         hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });
@@ -82,3 +99,30 @@ export async function gate() {
     });
   });
 }
+
+/** طالب مسجل دخوله من قبل بدون اسم: يكتب اسمه مرة واحدة */
+function askNameOnly(page) {
+  const hidden = [...page.children];
+  hidden.forEach(c => { c.dataset.gateHidden = c.hidden ? '1' : ''; c.hidden = true; });
+  const box = document.createElement('div');
+  box.innerHTML = shell(`<form id="nameOnly" style="text-align:right;margin-top:12px">
+      <p class="small">أصبح تسجيل الدخول يتطلب اسمك، ليتابع المدرب تدريبك. اكتبه مرة واحدة.</p>
+      <label class="small"><b>الاسم الثلاثي</b></label>
+      <input id="gName" class="ans-in" autocomplete="name" placeholder="مثال: محمد أحمد علي" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit" required>
+      <div id="gMsg"></div>
+      <button class="btn btn-primary" style="width:100%">متابعة</button></form>`);
+  page.appendChild(box);
+  return new Promise(resolve => {
+    box.querySelector('#nameOnly').addEventListener('submit', e => {
+      e.preventDefault();
+      const nm = box.querySelector('#gName').value;
+      if (!validName(nm)) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اكتب اسمك الثنائي أو الثلاثي.</div>'; return; }
+      localStorage.setItem(NAME, cleanName(nm));
+      box.remove();
+      hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });
+      resolve(true);
+    });
+  });
+}
+
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

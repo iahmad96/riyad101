@@ -1,0 +1,141 @@
+// الاختبار الرسمي من البيت
+import { COURSE, ALL_LESSONS, SKILLS, esc, md, icon } from './_shared.js';
+import { buildSet } from '../engine/bank.js';
+import { renderQuestion, grade } from '../engine/runner.js';
+import { fmtTime, toast, ask, shuffle } from '../core/util.js';
+import { currentSection, isTrainer } from '../core/gate.js';
+import { recordAttempt, getName } from '../core/attempts.js';
+import { OFFICIAL as X } from '../../../content/official.js';
+
+const KEY = `riyad101:official:${X.id}`;
+const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export const todayKSA = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
+export const dayLabel = d => { const dt = new Date(d + 'T12:00:00+03:00'); return `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][dt.getUTCMonth()]}`; };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* */ } };
+
+/** حالة الاختبار للطالب الحالي: none | soon | open | closed | done | active */
+export function officialStatus() {
+  if (!X.ACTIVE) return { st: 'none' };
+  const sec = currentSection(), day = X.days[sec];
+  if (!day) return { st: 'none' };
+  const s = load(), t = todayKSA();
+  if (s?.submitted) return { st: 'done', day, s };
+  if (s?.started) return { st: 'active', day, s };
+  if (t < day) return { st: 'soon', day };
+  if (t > day) return { st: 'closed', day };
+  return { st: 'open', day };
+}
+
+function buildExam() {
+  const skills = [...X.units.flatMap(u => Object.values(SKILLS).filter(s => s.unit === u).map(s => s.id)),
+    ...X.lessons.flatMap(l => ALL_LESSONS.find(x => x.id === l)?.skills || [])];
+  const qs = [];
+  for (const [lv, share] of Object.entries(X.levels)) qs.push(...buildSet({ skills, count: Math.round(X.count * share), levels: [+lv], includeBook: false }));
+  for (let g = 0; qs.length < X.count && g < 20; g++) qs.push(...buildSet({ skills, count: X.count - qs.length, levels: [2], includeBook: false }));
+  return shuffle(qs).slice(0, X.count);
+}
+
+let timerId = null, unbind = null;
+function cleanup() { clearInterval(timerId); timerId = null; unbind?.(); unbind = null; }
+
+export function render(el, _p, params = {}) {
+  cleanup();
+  const preview = isTrainer();
+  const S = preview ? { st: 'open', day: X.days['25'] } : officialStatus();
+  const head = `<div class="page-head"><h1>${icon('clock')} الاختبار الرسمي</h1><p class="muted">${esc(X.title)}</p></div>`;
+  if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
+  if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${dayLabel(S.day)}</h2><p>يفتح الاختبار طوال ذلك اليوم. استعد من التدريبات ودفتر الأخطاء.</p></div>`; return cleanup; }
+  if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار متاحًا يوم ${dayLabel(S.day)}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
+  if (S.st === 'done') {
+    const r = S.s.result;
+    el.innerHTML = head + `<div class="card" style="text-align:center"><h2>✅ سلّمت الاختبار</h2><p>نتيجتك: <b>${r.correct}</b> من ${r.total} (${r.pct}%)</p><p class="muted small">وصلت نتيجتك للمدرب. لا يمكن إعادة الاختبار.</p></div>`;
+    return cleanup;
+  }
+  if (S.st === 'active') { exam(el, S.s, false); return cleanup; }
+
+  // صفحة التعليمات والتعهد
+  el.innerHTML = head + `
+    ${preview ? '<div class="notice">معاينة المدرب: تقدر تجرب الاختبار بأي وقت، ولن تُسجل محاولتك.</div>' : ''}
+    <div class="card">
+      <h2>قبل أن تبدأ</h2>
+      <ul class="dots" style="line-height:2">
+        <li><b>${X.count}</b> سؤالًا في <b>${X.minutes}</b> دقيقة، والوقت يبدأ عند الضغط على «ابدأ».</li>
+        <li>سؤال واحد في كل مرة، <b>ولا يمكن الرجوع</b> للسؤال السابق.</li>
+        <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
+        <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
+        <li><b>الخروج من صفحة الاختبار يُسجَّل</b> (فتح تطبيق آخر أو تبويب آخر) ويظهر للمدرب مع نتيجتك.</li>
+        <li>أسئلتك مختلفة عن أسئلة زملائك.</li>
+        <li>قد يطلب منك المدرب في المحاضرة حل سؤال مشابه أمامه للتحقق.</li>
+      </ul>
+      ${preview ? '' : `<p class="small">الاسم: <b>${esc(getName() || '—')}</b> · شعبة ${esc(currentSection())}</p>`}
+      <label class="row" style="gap:8px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="pledge" style="margin-top:6px"><span>أتعهد بأن أحل الاختبار بنفسي، دون مساعدة من أي شخص أو من الذكاء الاصطناعي أو أي أداة أخرى.</span></label>
+      <button class="btn btn-primary" id="go" disabled>ابدأ الاختبار</button>
+    </div>`;
+  const pl = el.querySelector('#pledge'), go = el.querySelector('#go');
+  pl.addEventListener('change', () => { go.disabled = !pl.checked; });
+  go.addEventListener('click', async () => {
+    if (!(await ask(`سيبدأ الاختبار الآن ومدته ${X.minutes} دقيقة. هل أنت مستعد؟`, { ok: 'ابدأ' }))) return;
+    const s = { started: Date.now(), end: Date.now() + X.minutes * 60000, qs: buildExam(), vals: [], cur: 0, leaves: 0, awayMs: 0, pledge: true };
+    if (!preview) save(s);
+    exam(el, s, preview);
+  });
+  return cleanup;
+}
+
+function exam(el, s, preview) {
+  const persist = () => { if (!preview) save(s); };
+  // رصد الخروج من الصفحة
+  const onHide = () => { if (!s.hiddenSince) { s.hiddenSince = Date.now(); s.leaves++; persist(); } };
+  const onShow = () => {
+    if (s.hiddenSince) { s.awayMs += Date.now() - s.hiddenSince; s.hiddenSince = 0; persist(); warn(); }
+  };
+  const vis = () => (document.hidden ? onHide() : onShow());
+  document.addEventListener('visibilitychange', vis);
+  window.addEventListener('blur', onHide); window.addEventListener('focus', onShow);
+  unbind = () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('blur', onHide); window.removeEventListener('focus', onShow); };
+
+  // عودة بعد إغلاق الصفحة أثناء الاختبار: تُحسب خروجًا واحدًا (إن لم يُحسب عند الإغلاق)
+  if (s.resumedOnce) {
+    if (s.hiddenSince) { s.awayMs += Date.now() - s.hiddenSince; s.hiddenSince = 0; } else s.leaves++;
+  }
+  s.resumedOnce = true; persist();
+
+  el.innerHTML = `
+    <div class="exam-bar"><b>الاختبار الرسمي</b><span class="spacer"></span><span class="muted small">الوقت المتبقي</span><span class="timer">--:--</span></div>
+    <div id="warn"></div>
+    <div class="bar" style="margin:8px 0"><i id="prog"></i></div>
+    <div class="qslot"></div>
+    <div class="row" style="margin-top:12px"><span class="muted small" id="cnt"></span><span class="spacer"></span><button class="btn btn-primary" id="nx"></button></div>`;
+  const slot = el.querySelector('.qslot'), timer = el.querySelector('.timer'), nx = el.querySelector('#nx');
+  const warn = () => { el.querySelector('#warn').innerHTML = s.leaves ? `<div class="fb fb-warn">خرجت من صفحة الاختبار ${s.leaves} ${s.leaves === 1 ? 'مرة' : 'مرات'}. يُسجَّل ذلك ويظهر للمدرب.</div>` : ''; };
+  const show = () => {
+    const i = s.cur;
+    renderQuestion(slot, s.qs[i], { mode: 'sim', number: i + 1, value: s.vals[i] ?? null, onChange: v => { s.vals[i] = v; persist(); } });
+    el.querySelector('#cnt').textContent = `السؤال ${i + 1} من ${s.qs.length}`;
+    el.querySelector('#prog').style.width = `${(i / s.qs.length) * 100}%`;
+    nx.textContent = i < s.qs.length - 1 ? 'التالي ←' : 'تسليم الاختبار';
+  };
+  const submit = auto => {
+    cleanup();
+    const results = s.qs.map((q, i) => grade(q, s.vals[i]));
+    const correct = results.filter(r => r.ok).length, total = s.qs.length;
+    s.submitted = Date.now();
+    s.result = { correct, total, pct: Math.round(correct / total * 100) };
+    if (preview) { el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p>النتيجة: ${correct} من ${total}. مرات الخروج: ${s.leaves}.</p><a class="btn" href="#/official">إعادة المعاينة</a></div>`; return; }
+    save({ ...s, qs: undefined, vals: undefined }); // لا نحتفظ بالأسئلة بعد التسليم
+    recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
+    render(el, []);
+  };
+  nx.addEventListener('click', async () => {
+    const i = s.cur, blank = grade(s.qs[i], s.vals[i]).blank;
+    if (i < s.qs.length - 1) {
+      if (blank && !(await ask('لم تُجب عن هذا السؤال، ولن تستطيع الرجوع إليه. هل تنتقل للتالي؟', { ok: 'انتقل' }))) return;
+      s.cur++; persist(); show();
+    } else if (await ask('تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.', { ok: 'تسليم' })) submit(false);
+  });
+  const tick = () => { const left = (s.end - Date.now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
+  timerId = setInterval(tick, 1000); tick();
+  if (Date.now() < s.end) { warn(); show(); }
+}

@@ -34,7 +34,7 @@ export const SECTIONS = [
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts', official: 'official'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 
@@ -74,7 +74,7 @@ async function route() {
   setActive(sec);
   try {
     // نطاق التقييم: يُطبق في التدريبات والواجبات والاختبارات وخطة المذاكرة ودفتر الأخطاء فقط
-    setAssess(['practice', 'assignments', 'exams', 'plan', 'mistakes', 'class'].includes(view));
+    setAssess(['practice', 'assignments', 'exams', 'plan', 'mistakes', 'class', 'official'].includes(view));
     const mod = await import(`./views/${view}.js`);
     const params = Object.fromEntries(new URLSearchParams(query));
     main.innerHTML = '';

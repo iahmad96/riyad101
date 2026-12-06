@@ -13,7 +13,7 @@ function sheet_() {
   let sh = ss.getSheetByName('المحاولات');
   if (!sh) {
     sh = ss.insertSheet('المحاولات');
-    sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف']);
+    sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف', 'مرات الخروج', 'مدة الخروج (ثانية)']);
     sh.setFrozenRows(1);
   }
   return sh;
@@ -25,7 +25,7 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     sheet_().appendRow([new Date(d.at), String(d.sec).slice(0, 10), String(d.name).slice(0, 60), String(d.kind).slice(0, 30),
-      String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40)]);
+      String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0]);
   } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
 }
@@ -35,7 +35,7 @@ function doGet(e) {
   if (e.parameter.key !== KEY) return out({ error: 'key' });
   const v = sheet_().getDataRange().getValues();
   v.shift();
-  return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9] })) });
+  return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9], leaves: r[10], away: r[11] })) });
 }`;
 
 const setupHTML = () => `
@@ -89,8 +89,8 @@ export async function render(el, _parts, params = {}) {
     </div>
     <div class="card"><h2>الطلاب</h2>${students.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>المحاولات</th><th>المتوسط</th><th>آخر محاولة</th></tr>
       ${students.map(s => `<tr><td><a href="${link(sec, s.name)}">${esc(s.name)}</a></td><td>${esc(s.sec)}</td><td>${s.n}</td><td><b>${Math.round(s.sum / s.n)}%</b></td><td class="small muted">${fmtDate(s.last)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
-    <div class="card"><h2>كل المحاولات</h2>${list.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>النوع</th><th>الموضوع</th><th>النتيجة</th><th>المدة</th><th>الوقت</th></tr>
-      ${list.slice(0, 300).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.sec)}</td><td class="small">${esc(r.kind)}</td><td class="small">${esc(r.topic)}</td><td><b>${r.correct}/${r.total}</b> <span class="muted small">(${r.pct}%)</span></td><td class="small">${Math.round((+r.secs || 0) / 60)} د</td><td class="small muted">${fmtDate(r.at)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
+    <div class="card"><h2>كل المحاولات</h2>${list.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>النوع</th><th>الموضوع</th><th>النتيجة</th><th>المدة</th><th>الخروج</th><th>الوقت</th></tr>
+      ${list.slice(0, 300).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.sec)}</td><td class="small">${esc(r.kind)}</td><td class="small">${esc(r.topic)}</td><td><b>${r.correct}/${r.total}</b> <span class="muted small">(${r.pct}%)</span></td><td class="small">${Math.round((+r.secs || 0) / 60)} د</td><td class="small">${r.leaves === '' || r.leaves == null ? '—' : `<b style="color:${+r.leaves ? '#c0392b' : 'var(--green)'}">${r.leaves}</b>${+r.away ? ` <span class="muted">(${r.away} ث)</span>` : ''}`}</td><td class="small muted">${fmtDate(r.at)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
     <p class="small muted">الجدول الكامل في Google Sheet «محاولات رياضيات 101» على حسابك. <a href="#" id="lk">تغيير كلمة السر على هذا الجهاز</a></p>`;
   body.querySelector('#sf').addEventListener('submit', e => { e.preventDefault(); location.hash = link(sec, e.target.q.value.trim()); });
   body.querySelector('#lk').addEventListener('click', e => { e.preventDefault(); setKey(''); render(el, _parts, params); });

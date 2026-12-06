@@ -31,6 +31,7 @@ export function render(el) {
           <a class="btn" href="#/groups">${icon('trophy')} نقاط المجموعات</a>
           <a class="btn" href="#/class">${icon('screen')} وضع العرض في القاعة</a>
           <a class="btn" href="#/attempts">${icon('doc')} محاولات الطلاب</a>
+          <a class="btn" href="#/official">${icon('clock')} معاينة الاختبار الرسمي</a>
           <a class="btn" href="#/admin">${icon('shield')} لوحة المدرب</a>
           <a class="btn" href="https://math101.goatcounter.com" target="_blank" rel="noopener">${icon('chart')} إحصائيات الدخول</a>
         </div>
@@ -46,7 +47,7 @@ export function render(el) {
 
     ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b>${isTrainer() && a.sections?.length ? `<span class="muted small">(يظهر لشعبة ${a.sections.join('، ')})</span>` : ''}<span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
 
-    ${T ? '' : '<div id="homeGroups"></div>'}
+    ${T ? '' : '<div id="homeOfficial"></div><div id="homeGroups"></div>'}
 
     <form class="only-mobile card" id="homeSearch" role="search" style="padding:10px">
       <div class="row"><input class="input" style="flex:1" type="search" placeholder="ابحث عن درس أو قانون أو مفهوم…" aria-label="بحث"><button class="btn btn-primary">بحث</button></div>
@@ -84,6 +85,19 @@ export function render(el) {
         ${T ? '' : `${pctBar(p.pct)}<div class="small muted" style="margin-top:4px">${p.done}/${p.total} مكتمل</div>`}
       </a>`; }).join('')}</div>
     <p class="muted small center" style="margin-top:18px">المحتوى مبني على ${esc(COURSE.source)}. المنصة تحفظ تقدمك على هذا الجهاز فقط ولا تجمع أي بيانات شخصية.</p>`;
+
+  // بطاقة الاختبار الرسمي للطالب
+  const ho = el.querySelector('#homeOfficial');
+  if (ho) import('./official.js').then(O => {
+    const S = O.officialStatus();
+    const C = {
+      soon: () => `<b>${icon('clock')} اختبارك الرسمي: ${O.dayLabel(S.day)}</b><p class="small muted" style="margin:4px 0 0">من البيت عبر المنصة، يفتح طوال اليوم. 20 سؤالًا في 30 دقيقة، محاولة واحدة.</p>`,
+      open: () => `<b>${icon('clock')} اختبارك الرسمي متاح اليوم</b><p class="small" style="margin:4px 0 8px">20 سؤالًا في 30 دقيقة، محاولة واحدة فقط. تأكد من الإنترنت ووقت كافٍ قبل البدء.</p><a class="btn btn-primary" href="#/official">الذهاب للاختبار</a>`,
+      active: () => `<b>${icon('clock')} اختبارك الرسمي جارٍ</b><p class="small" style="margin:4px 0 8px">الوقت مستمر، أكمل الاختبار الآن.</p><a class="btn btn-primary" href="#/official">إكمال الاختبار</a>`,
+      done: () => `<b>✅ سلّمت الاختبار الرسمي</b><p class="small muted" style="margin:4px 0 0">نتيجتك: ${S.s.result.correct} من ${S.s.result.total}</p>`
+    }[S.st];
+    if (C) ho.innerHTML = `<div class="card" style="border-inline-start:4px solid var(--accent)">${C()}</div>`;
+  }).catch(() => {});
 
   // ترتيب مجموعات شعبة الطالب
   const hg = el.querySelector('#homeGroups');

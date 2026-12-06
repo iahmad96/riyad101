@@ -41,9 +41,12 @@ function insertAt(inp, text) {
   inp.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+const kbStartsOpen = type => !['mcq', 'matrix'].includes(type) && store.state.settings.mathkb === true && matchMedia('(pointer:coarse)').matches;
+
 function inputHTML(q, idx) {
-  const a = q.ans, kbOn = store.state.settings.keyboard !== false && matchMedia('(pointer:coarse)').matches;
-  const im = kbOn ? 'none' : (a.type === 'num' ? 'decimal' : 'text');
+  // لوحة الجوال: تظهر لوحة مفاتيح النظام دائمًا، إلا إذا فتح الطالب لوحة الرموز ⌨ بنفسه (خانات المصفوفة تستخدم لوحة النظام دائمًا)
+  const a = q.ans, kbOn = kbStartsOpen(a.type);
+  const im = kbOn ? 'none' : 'text';
   const field = (ph, i = 0, lab = '') => `
     <label class="ansfield">${lab ? `<span class="flab">${md(lab)}</span>` : ''}
       <input class="ans-in" dir="ltr" data-i="${i}" inputmode="${im}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ph)}" aria-label="الإجابة">
@@ -60,7 +63,7 @@ function inputHTML(q, idx) {
     case 'matrix': {
       const r = a.value.length, c = a.value[0].length;
       return `<div class="mgrid-wrap" dir="ltr"><span class="brk">[</span><div class="mgrid" style="grid-template-columns:repeat(${c},minmax(52px,72px))">${
-        a.value.map((row, i) => row.map((_, j) => `<input class="ans-cell" data-r="${i}" data-c="${j}" inputmode="${im}" dir="ltr" aria-label="الصف ${i + 1} العمود ${j + 1}">`).join('')).join('')
+        a.value.map((row, i) => row.map((_, j) => `<input class="ans-cell" data-r="${i}" data-c="${j}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" aria-label="الصف ${i + 1} العمود ${j + 1}">`).join('')).join('')
       }</div><span class="brk">]</span></div>`;
     }
     case 'fields': return `<div class="fields">${a.fields.map((f, i) => field(f.ph || '', i, f.label)).join('')}</div>`;
@@ -93,7 +96,7 @@ export function renderQuestion(el, q, opts = {}) {
       <div class="qprompt">${md(q.prompt)}</div>
       ${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
       <div class="qinput">${inputHTML(q)}</div>
-      ${['mcq', 'matrix'].includes(q.ans.type) ? '' : `<div class="kbwrap" hidden>${keyboardHTML(q.ans.type)}</div>`}
+      ${['mcq', 'matrix'].includes(q.ans.type) ? '' : `<div class="kbwrap" ${kbStartsOpen(q.ans.type) ? '' : 'hidden'}>${keyboardHTML(q.ans.type)}</div>`}
       <div class="qactions">
         ${sim ? '' : `<button type="button" class="btn btn-primary" data-act="check">تحقّق</button>`}
         ${sim || !(q.hints?.length) ? '' : `<button type="button" class="btn" data-act="hint">تلميح <span class="hc">(${q.hints.length})</span></button>`}
@@ -178,8 +181,8 @@ export function renderQuestion(el, q, opts = {}) {
     if (act === 'kb') {
       kbw.hidden = !kbw.hidden;
       const on = !kbw.hidden;
-      store.setSetting('keyboard', on);
-      card.querySelectorAll('.ans-in, .ans-cell').forEach(i => i.setAttribute('inputmode', on && matchMedia('(pointer:coarse)').matches ? 'none' : 'text'));
+      store.setSetting('mathkb', on);
+      card.querySelectorAll('.ans-in').forEach(i => { i.setAttribute('inputmode', on && matchMedia('(pointer:coarse)').matches ? 'none' : 'text'); if (!on) { i.blur(); i.focus(); } });
     }
   });
 

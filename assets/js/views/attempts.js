@@ -8,11 +8,12 @@ const SECS = ['25', '27', '28', '29', '30'];
 export const SCRIPT = `// منصة رياضيات 101: استقبال محاولات الطلاب
 const KEY = 'اكتب-هنا-كلمة-سر-من-اختيارك';
 
-function sheet_() {
+function sheet_(name) {
+  name = name || 'المحاولات';
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName('المحاولات');
+  let sh = ss.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet('المحاولات');
+    sh = ss.insertSheet(name);
     sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف', 'مرات الخروج', 'مدة الخروج (ثانية)']);
     sh.setFrozenRows(1);
   }
@@ -21,11 +22,13 @@ function sheet_() {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  const row = [new Date(d.at), String(d.sec).slice(0, 10), String(d.name).slice(0, 60), String(d.kind).slice(0, 30),
+    String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    sheet_().appendRow([new Date(d.at), String(d.sec).slice(0, 10), String(d.name).slice(0, 60), String(d.kind).slice(0, 30),
-      String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0]);
+    sheet_().appendRow(row);                       // كل المحاولات
+    sheet_('شعبة ' + String(d.sec).slice(0, 10)).appendRow(row); // ورقة لكل شعبة
   } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
 }

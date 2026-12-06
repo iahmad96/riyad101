@@ -4,7 +4,7 @@ import { buildExamSet } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
 import { fmtTime, toast, ask, shuffle } from '../core/util.js';
 import { currentSection, isTrainer } from '../core/gate.js';
-import { recordAttempt, getName } from '../core/attempts.js';
+import { recordAttempt, getName, isPending, flush } from '../core/attempts.js';
 import { OFFICIAL as X } from '../../../content/official.js';
 
 const KEY = `riyad101:official:${X.id}`;
@@ -44,11 +44,7 @@ export function render(el, _p, params = {}) {
   if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
   if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${dayLabel(S.day)}</h2><p>يفتح الاختبار طوال ذلك اليوم. استعد من التدريبات ودفتر الأخطاء.</p></div>`; return cleanup; }
   if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار متاحًا يوم ${dayLabel(S.day)}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
-  if (S.st === 'done') {
-    const r = S.s.result;
-    el.innerHTML = head + `<div class="card" style="text-align:center"><h2>✅ سلّمت الاختبار</h2><p>نتيجتك: <b>${r.correct}</b> من ${r.total} (${r.pct}%)</p><p class="muted small">وصلت نتيجتك للمدرب. لا يمكن إعادة الاختبار.</p></div>`;
-    return cleanup;
-  }
+  if (S.st === 'done') { doneHTML(el, S.s); return cleanup; }
   if (S.st === 'active') { exam(el, S.s, false); return cleanup; }
 
   // صفحة التعليمات والتعهد
@@ -126,8 +122,8 @@ function exam(el, s, preview) {
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p>النتيجة: ${correct} من ${total}. مرات الخروج: ${s.leaves} (لا يراها الطالب).</p><a class="btn" href="#/official">إعادة المعاينة</a></div>`; return; }
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save({ ...s, qs: undefined, vals: undefined }); // لا نحتفظ بالأسئلة بعد التسليم
-    recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
     render(el, []);
   };
@@ -141,4 +137,33 @@ function exam(el, s, preview) {
   const tick = () => { const left = (s.end - Date.now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
   timerId = setInterval(tick, 1000); tick();
   if (Date.now() < s.end) { warn(); show(); }
+}
+
+
+// صفحة «تم التسليم» مع الدرجة وإيصال يمكن تصويره
+function doneHTML(el, s) {
+  const r = s.result, mins = Math.max(1, Math.round((s.submitted - s.started) / 60000));
+  const when = new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(s.submitted));
+  const pend = s.receipt && isPending(s.receipt);
+  const msg = r.pct >= 90 ? 'أداء ممتاز، أحسنت!' : r.pct >= 75 ? 'أداء جيد جدًا.' : r.pct >= 60 ? 'أداء جيد، وتقدر تتحسن بالتدريب.' : 'راجع الدروس وتدرّب على أخطائك، وتقدر تتحسن.';
+  el.innerHTML = `
+    <div class="card done-card">
+      <div class="done-check">✓</div>
+      <h1 style="margin:6px 0 2px">تم تسليم الاختبار</h1>
+      <p class="muted" style="margin:0 0 16px">${esc(X.title)}</p>
+      <div class="ring" style="--p:${r.pct};margin:0 auto"><span>${r.pct}%</span></div>
+      <p style="font-size:1.25rem;margin:12px 0 4px">درجتك: <b>${r.correct}</b> من ${r.total}</p>
+      <p class="muted" style="margin:0 0 16px">${msg}</p>
+      <div class="done-receipt">
+        <div><span>الاسم</span><b>${esc(getName() || '—')}</b></div>
+        <div><span>الشعبة</span><b>${esc(currentSection() || '')}</b></div>
+        <div><span>وقت التسليم</span><b>${esc(when)}</b></div>
+        <div><span>المدة</span><b>${mins} دقيقة</b></div>
+        ${s.receipt ? `<div><span>رقم التأكيد</span><b dir="ltr">${esc(s.receipt.slice(-6).toUpperCase())}</b></div>` : ''}
+      </div>
+      <p class="small" style="margin-top:14px">${pend ? '⏳ نتيجتك محفوظة في جهازك وستُرسل للمدرب تلقائيًا عند الاتصال بالإنترنت. لا تمسح بيانات المتصفح.' : '✅ أُرسلت نتيجتك للمدرب.'}</p>
+      <p class="muted small">لا يمكن إعادة الاختبار. يمكنك تصوير هذه الصفحة كإثبات للتسليم.</p>
+      <a class="btn" href="#/">العودة للرئيسية</a>
+    </div>`;
+  if (pend) { flush(); setTimeout(() => { if (!isPending(s.receipt)) doneHTML(el, s); }, 4000); }
 }

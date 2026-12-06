@@ -32,11 +32,15 @@ const readQ = () => { try { return JSON.parse(localStorage.getItem(QUEUE) || '[]
 const writeQ = q => { try { localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); } catch { /* */ } };
 
 /** تسجيل محاولة منتهية */
+/** هل ما زالت محاولة بهذا المعرف تنتظر الإرسال؟ */
+export const isPending = id => readQ().some(x => x.id === id);
+
 export function recordAttempt({ kind, topic, correct, total, secs, leaves = '', away = '' }) {
   if (isTrainer()) return;
   const a = { id: uid(), at: Date.now(), sec: currentSection() || '', name: getName() || 'بدون اسم', kind, topic: String(topic || '').slice(0, 120), correct, total, pct: total ? Math.round(correct / total * 100) : 0, secs: Math.round(secs || 0), leaves, away };
   writeQ([...readQ(), a]);
   flush();
+  return a.id;
 }
 
 let flushing = false;

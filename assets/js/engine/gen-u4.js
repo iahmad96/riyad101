@@ -1,5 +1,5 @@
 // مولدات أسئلة الوحدة الرابعة: المصفوفات والمحددات
-import { skill, mcq, rint, rnz, pick, shuffle, Frac, matTex, detTex, randMat, det2, det3, matMul, paren } from './gen-core.js';
+import { skill, mcq, rint, rnz, pick, shuffle, Frac, matTex, detTex, randMat, det2, det3, matMul, paren, isAssess } from './gen-core.js';
 
 const U = 'u4';
 
@@ -116,7 +116,7 @@ skill({
         solution: [`$[${a[0][0]} \\times ${paren(b[0][0])} + ${paren(a[0][1])} \\times ${paren(b[1][0])}] = [${v}]$`]
       };
     }
-    const A = randMat(2, 2, -5, 6), B = randMat(2, lv === 2 ? 2 : 3, -5, 6);
+    const A = randMat(2, 2, -5, 6), B = randMat(2, lv === 2 || isAssess() ? 2 : 3, -5, 6); // التقييم: لا يتجاوز 2×2
     const R = matMul(A, B);
     return {
       prompt: `إذا كانت $A = ${matTex(A)}$ و $B = ${matTex(B)}$ فأوجد $A \\cdot B$.`,
@@ -201,7 +201,7 @@ skill({
       };
     }
     let M, d;
-    do { M = randMat(2, 2, -5, 7); d = det2(M); } while (lv === 2 ? Math.abs(d) !== 1 : ![2, -2, 4, -4, 3, -3].includes(d));
+    do { M = randMat(2, 2, -5, 7); d = det2(M); } while (lv === 2 || isAssess() ? Math.abs(d) !== 1 : ![2, -2, 4, -4, 3, -3].includes(d)); // التقييم: المحدد ±1 فقط (بدون كسور)
     const [[a, b], [c, e]] = M;
     const adj = [[e, -b], [-c, a]];
     const R = adj.map(r => r.map(x => new Frac(x, d)));

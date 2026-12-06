@@ -98,9 +98,9 @@ skill({
   id: 'poly-identities', name: 'المتطابقات الجبرية', unit: U, lesson: 'u3-l3',
   gen(lv) {
     const a0 = rint(1, 9);
-    const kinds = lv === 3 ? ['cube+', 'cube-'] : ['sq+', 'sq-', 'dos'];
+    const kinds = lv === 3 && !isAssess() ? ['cube+', 'cube-'] : ['sq+', 'sq-', 'dos']; // التقييم: بدون مفكوك المكعب
     const k = pick(kinds);
-    const a = isAssess() ? rint(1, k.startsWith('cube') ? 3 : 6) : a0; // التقييم: أعداد أصغر في المكعبات
+    const a = isAssess() ? rint(1, 6) : a0; // التقييم: أعداد أصغر
     const map = {
       'sq+': [`(x + ${a})^2`, [1, 2 * a, a * a], '(x+y)^2 = x^2 + 2xy + y^2'],
       'sq-': [`(x - ${a})^2`, [1, -2 * a, a * a], '(x-y)^2 = x^2 - 2xy + y^2'],

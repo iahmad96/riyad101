@@ -9,7 +9,7 @@ export function skill(def) {
 }
 
 // ===== نطاق التقييم: يُفعَّل في التدريبات والواجبات والاختبارات، ويُعطَّل في الدروس والتأسيس =====
-import { ASSESS_SCOPE_ON, EXCLUDED_SKILLS, EXCLUDED_BOOK, ASSESS_NAMES } from '../../../content/scope.js';
+import { ASSESS_SCOPE_ON, EXCLUDED_SKILLS, EXCLUDED_BOOK, ASSESS_NAMES, SKILL_WEIGHTS } from '../../../content/scope.js';
 let ASSESS = false;
 // في التدريبات والاختبارات: أعداد أصغر (الموجب حتى 7، والسالب حتى −4) دون المساس بالنطاقات الصغيرة أصلًا
 const CAP_POS = 7, CAP_NEG = -4;
@@ -25,6 +25,7 @@ export function setAssess(v) { ASSESS = !!v && ASSESS_SCOPE_ON; }
 export const isAssess = () => ASSESS;
 export const skillAllowed = id => !ASSESS || !EXCLUDED_SKILLS.includes(id);
 export const bookAllowed = entry => !ASSESS || (!EXCLUDED_SKILLS.includes(entry[3]) && !EXCLUDED_BOOK.includes(`${entry[0]}:${entry[1]}`));
+export const skillWeight = id => (ASSESS && SKILL_WEIGHTS[id]) || 1;
 export const skillTitle = S => (ASSESS && ASSESS_NAMES[S.id]) || S.name;
 
 export function makeQ(id, level) {

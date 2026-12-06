@@ -1,5 +1,5 @@
 // بنك الأسئلة: يجمع تمارين الحقيبة + المولدات + أسئلة المدرب المضافة
-import { SKILLS, makeQ, setAssess, isAssess, skillAllowed, bookAllowed, skillTitle } from './gen-core.js';
+import { SKILLS, makeQ, setAssess, isAssess, skillAllowed, bookAllowed, skillTitle, skillWeight } from './gen-core.js';
 import './gen-u1.js'; import './gen-u2.js'; import './gen-u3.js'; import './gen-u4.js'; import './gen-u5.js'; import './gen-u6.js'; import './gen-found.js';
 import { BOOK } from '../../../content/bookbank.js';
 import { shuffle, pick, LEVELS, LETTERS } from '../core/util.js';
@@ -81,10 +81,11 @@ export function buildSet({ skills = [], units = [], count = 10, levels = [1, 2, 
     shuffle(cq).slice(0, Math.max(0, Math.round(count * 0.15))).forEach(q => out.push(q));
   }
   // توزيع عادل على المهارات
-  const order = shuffle(sk);
+  const order = shuffle(sk.flatMap(s => Array(Math.max(1, Math.round(skillWeight(s)))).fill(s)));
   let i = 0, guard = 0;
-  while (out.length < count && guard++ < count * 6) {
+  while (out.length < count && guard++ < count * 8) {
     const s = order[i++ % order.length];
+    if (skillWeight(s) < 1 && Math.random() > skillWeight(s)) continue; // مهارة أقل تكرارًا
     const lvAvail = SKILLS[s].levels.filter(l => levels.includes(l));
     if (!lvAvail.length) continue;
     const q = makeQ(s, pick(lvAvail));

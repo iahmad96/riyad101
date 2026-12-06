@@ -1,5 +1,5 @@
 // مولدات أسئلة الوحدة الثانية: العمليات على الأعداد النسبية والحقيقية
-import { skill, mcq, rint, rnz, pick, shuffle, Frac, paren } from './gen-core.js';
+import { skill, mcq, rint, rnz, pick, shuffle, Frac, paren, isAssess } from './gen-core.js';
 
 const U = 'u2';
 const ft = (n, d) => (d === 1 ? String(n) : `\\frac{${n}}{${d}}`);
@@ -208,7 +208,7 @@ skill({
     const T3 = [
       () => { const p = rint(1, 4), q = rint(p + 1, 7), s = rint(2, 6), r = rint(1, s), t = rint(1, s); const res = new Frac(p, q).mul(new Frac(r + t, s)); return [`\\frac{${p}}{${q}}\\left(\\frac{${r}}{${s}} + \\frac{${t}}{${s}}\\right)`, res, [`الأقواس: $\\frac{${r + t}}{${s}}$`, `الضرب: $\\frac{${p}}{${q}} \\times \\frac{${r + t}}{${s}} = ${res.tex()}$`]]; },
       () => { const a = rint(2, 6), b = rint(1, 5), c = rint(1, 3); const num = a + b, den = c * (a + 1); const res = new Frac(num, den); return [`\\frac{${a} + ${b}}{${c}(${a} + 1)}`, res, [`البسط: $${num}$`, `المقام (الأقواس أولًا): $${c} \\times ${a + 1} = ${den}$`, `الناتج: $${res.tex()}$`]]; },
-      () => { const a = rint(2, 5), b = rint(2, 4), c = rint(1, 3), d = rint(2, 3), e = rint(1, 9); const v = e + a * (b + c) ** d; return [`${e} + ${a}(${b} + ${c})^${d}`, v, [`الأقواس: $${b + c}$`, `الأس: $${b + c}^${d} = ${(b + c) ** d}$`, `الضرب: $${a * (b + c) ** d}$`, `الجمع: $${v}$`]]; }
+      () => { const a = rint(2, 5), b = rint(2, 4), c = rint(1, 3), d = isAssess() ? 2 : rint(2, 3), e = rint(1, 9); const v = e + a * (b + c) ** d; return [`${e} + ${a}(${b} + ${c})^${d}`, v, [`الأقواس: $${b + c}$`, `الأس: $${b + c}^${d} = ${(b + c) ** d}$`, `الضرب: $${a * (b + c) ** d}$`, `الجمع: $${v}$`]]; }
     ];
     const [e, v, sol] = pick(lv === 1 ? T1 : lv === 2 ? T2 : T3)();
     const val = v instanceof Frac ? v : new Frac(v, 1);

@@ -1,5 +1,5 @@
 // سجل المهارات ومولدات الأسئلة + أدوات مساعدة لصياغة المعادلات
-import { rint, rnz, pick, shuffle, uid, Frac, LEVELS } from '../core/util.js';
+import { rint as rint0, rnz as rnz0, pick, shuffle, uid, Frac, LEVELS } from '../core/util.js';
 
 export const SKILLS = {};
 
@@ -11,6 +11,16 @@ export function skill(def) {
 // ===== نطاق التقييم: يُفعَّل في التدريبات والواجبات والاختبارات، ويُعطَّل في الدروس والتأسيس =====
 import { ASSESS_SCOPE_ON, EXCLUDED_SKILLS, EXCLUDED_BOOK, ASSESS_NAMES } from '../../../content/scope.js';
 let ASSESS = false;
+// في التدريبات والاختبارات: أعداد أصغر (الموجب حتى 7، والسالب حتى −4) دون المساس بالنطاقات الصغيرة أصلًا
+const CAP_POS = 7, CAP_NEG = -4;
+function cap(a, b) {
+  if (!ASSESS) return [a, b];
+  if (b > CAP_POS && a <= CAP_POS) b = Math.max(a, CAP_POS);
+  if (a < CAP_NEG && b >= CAP_NEG) a = Math.min(b, CAP_NEG);
+  return [a, b];
+}
+export const rint = (a, b) => { const [A, B] = cap(a, b); return rint0(A, B); };
+export const rnz = (a, b) => { const [A, B] = cap(a, b); return (A === 0 && B === 0) ? rnz0(a, b) : rnz0(A, B); };
 export function setAssess(v) { ASSESS = !!v && ASSESS_SCOPE_ON; }
 export const isAssess = () => ASSESS;
 export const skillAllowed = id => !ASSESS || !EXCLUDED_SKILLS.includes(id);
@@ -117,4 +127,4 @@ export function mcq(correct, distractors, n = 4) {
   return { type: 'mcq', options, correct: options.findIndex(o => String(o) === String(correct)) };
 }
 
-export { rint, rnz, pick, shuffle, Frac };
+export { pick, shuffle, Frac };

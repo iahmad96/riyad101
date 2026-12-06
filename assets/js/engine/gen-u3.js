@@ -97,9 +97,10 @@ skill({
 skill({
   id: 'poly-identities', name: 'المتطابقات الجبرية', unit: U, lesson: 'u3-l3',
   gen(lv) {
-    const a = rint(1, 9);
+    const a0 = rint(1, 9);
     const kinds = lv === 3 ? ['cube+', 'cube-'] : ['sq+', 'sq-', 'dos'];
     const k = pick(kinds);
+    const a = isAssess() ? rint(1, k.startsWith('cube') ? 3 : 6) : a0; // التقييم: أعداد أصغر في المكعبات
     const map = {
       'sq+': [`(x + ${a})^2`, [1, 2 * a, a * a], '(x+y)^2 = x^2 + 2xy + y^2'],
       'sq-': [`(x - ${a})^2`, [1, -2 * a, a * a], '(x-y)^2 = x^2 - 2xy + y^2'],
@@ -144,8 +145,8 @@ skill({
   id: 'poly-eval', name: 'قيمة كثيرة حدود عند قيمة معينة', unit: U, lesson: 'u3-l4', found: ['f-order', 'f-int'],
   gen(lv) {
     const deg = lv === 1 ? 1 : lv === 2 ? 2 : 3;
-    const C = Array.from({ length: deg + 1 }, (_, i) => (i === 0 ? rnz(-5, 5) : rint(-9, 9)));
-    const x = lv === 1 ? rint(0, 5) : rnz(-3, 4);
+    const C = Array.from({ length: deg + 1 }, (_, i) => (i === 0 ? rnz(-5, 5) : isAssess() ? rint(-4, 5) : rint(-9, 9)));
+    const x = lv === 1 ? rint(0, isAssess() ? 3 : 5) : isAssess() ? rnz(-2, 3) : rnz(-3, 4);
     const v = polyEval(C, x);
     const subst = C.map((c, i) => { const e = deg - i; if (c === 0) return ''; return `${i ? (c < 0 ? ' - ' : ' + ') : c < 0 ? '-' : ''}${Math.abs(c)}${e ? `(${x})${e > 1 ? `^${e}` : ''}` : ''}`; }).join('');
     return {

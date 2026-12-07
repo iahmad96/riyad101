@@ -47,9 +47,13 @@ function inputHTML(q, idx) {
   // الجوال: لوحة الرموز الرياضية ظاهرة افتراضيًا (وتُخفى لوحة النظام)، ويمكن إغلاقها بزر ⌨ لاستخدام لوحة النظام. خانات المصفوفة تستخدم لوحة النظام دائمًا
   const a = q.ans, kbOn = kbStartsOpen(a.type);
   const im = kbOn ? 'none' : 'text';
+  // النص التوضيحي يجمع عربيًا ومعادلة داخل خانة اتجاهها LTR، فنعزل اتجاه كل جزء حتى لا يظهر مقلوبًا
+  const bidiPh = ph => /[\u0600-\u06FF]/.test(ph)
+    ? '\u2067' + ph.replace(/[^\u0600-\u06FF\s،:](?:[^\u0600-\u06FF،]*[^\u0600-\u06FF\s،])?/g, m => '\u2066' + m + '\u2069') + '\u2069'
+    : ph;
   const field = (ph, i = 0, lab = '') => `
     <label class="ansfield">${lab ? `<span class="flab">${md(lab)}</span>` : ''}
-      <input class="ans-in" dir="ltr" data-i="${i}" inputmode="${im}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ph)}" aria-label="الإجابة">
+      <input class="ans-in" dir="ltr" data-i="${i}" inputmode="${im}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(bidiPh(ph))}" aria-label="الإجابة">
       <span class="pv" aria-hidden="true"></span>
     </label>`;
   switch (a.type) {

@@ -90,8 +90,8 @@ export function render(el) {
   if (ho) import('./official.js').then(O => {
     const S = O.officialStatus();
     const C = {
-      soon: () => `<b>${icon('clock')} اختبارك الرسمي: ${O.dayLabel(S.day)}</b><p class="small muted" style="margin:4px 0 0">من البيت عبر المنصة، يفتح طوال اليوم. 20 سؤالًا في 30 دقيقة، محاولة واحدة.</p>`,
-      open: () => `<b>${icon('clock')} اختبارك الرسمي متاح اليوم</b><p class="small" style="margin:4px 0 8px">20 سؤالًا في 30 دقيقة، محاولة واحدة فقط. تأكد من الإنترنت ووقت كافٍ قبل البدء.</p><a class="btn btn-primary" href="#/official">الذهاب للاختبار</a>`,
+      soon: () => `<b>${icon('clock')} اختبارك الرسمي: ${O.dayLabel(S.day)}</b><p class="small muted" style="margin:4px 0 0">في القاعة من جوالك عبر المنصة${O.winLabel(currentSection()) ? '، ' + O.winLabel(currentSection()) : ''}. 20 سؤالًا في 30 دقيقة، محاولة واحدة. احضر وجوالك مشحون ومعك إنترنت.</p>`,
+      open: () => `<b>${icon('clock')} اختبارك الرسمي متاح اليوم</b><p class="small" style="margin:4px 0 8px">20 سؤالًا في 30 دقيقة، محاولة واحدة فقط. ابدأ عندما يطلب منك المدرب.</p><a class="btn btn-primary" href="#/official">الذهاب للاختبار</a>`,
       active: () => `<b>${icon('clock')} اختبارك الرسمي جارٍ</b><p class="small" style="margin:4px 0 8px">الوقت مستمر، أكمل الاختبار الآن.</p><a class="btn btn-primary" href="#/official">إكمال الاختبار</a>`,
       done: () => `<b>✅ سلّمت الاختبار الرسمي</b><p class="small muted" style="margin:4px 0 0">نتيجتك: ${S.s.result.correct} من ${S.s.result.total}</p>`
     }[S.st];

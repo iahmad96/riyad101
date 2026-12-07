@@ -1,4 +1,4 @@
-// الاختبار الرسمي من البيت
+// الاختبار الرسمي (في القاعة من جوال الطالب)
 import { COURSE, ALL_LESSONS, SKILLS, esc, md, icon } from './_shared.js';
 import { buildExamSet } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
@@ -10,6 +10,11 @@ import { OFFICIAL as X } from '../../../content/official.js';
 const KEY = `riyad101:official:${X.id}`;
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 export const todayKSA = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
+export const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+const pad = t => (t.length === 4 ? '0' + t : t);
+export const winOf = sec => { const w = (X.windows || {})[sec]; return w && w[0] && w[1] ? [pad(w[0]), pad(w[1])] : null; };
+export const timeLabel = t => { const [h, m] = t.split(':').map(Number); const h12 = h % 12 || 12; return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
+export const winLabel = sec => { const w = winOf(sec); return w ? `من ${timeLabel(w[0])} إلى ${timeLabel(w[1])}` : ''; };
 export const dayLabel = d => { const dt = new Date(d + 'T12:00:00+03:00'); return `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][dt.getUTCMonth()]}`; };
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* */ } };
@@ -24,6 +29,8 @@ export function officialStatus() {
   if (s?.started) return { st: 'active', day, s };
   if (t < day) return { st: 'soon', day };
   if (t > day) return { st: 'closed', day };
+  const w = winOf(sec);
+  if (w) { const n = nowHM(); if (n < w[0]) return { st: 'soon', day, today: true }; if (n >= w[1]) return { st: 'closed', day }; }
   return { st: 'open', day };
 }
 
@@ -42,8 +49,8 @@ export function render(el, _p, params = {}) {
   const S = preview ? { st: 'open', day: X.days['25'] } : officialStatus();
   const head = `<div class="page-head"><h1>${icon('clock')} الاختبار الرسمي</h1><p class="muted">${esc(X.title)}</p></div>`;
   if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
-  if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${dayLabel(S.day)}</h2><p>يفتح الاختبار طوال ذلك اليوم. استعد من التدريبات ودفتر الأخطاء.</p></div>`; return cleanup; }
-  if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار متاحًا يوم ${dayLabel(S.day)}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
+  if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${S.today ? 'اليوم' : dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}</h2><p>الاختبار <b>في القاعة</b> خلال المحاضرة، من جوالك عبر المنصة. احضر وجوالك مشحون ومعك إنترنت. ${S.today ? 'يفتح الاختبار هنا في وقته.' : 'استعد من التدريبات ودفتر الأخطاء.'}</p></div>`; return cleanup; }
+  if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار يوم ${dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
   if (S.st === 'done') { doneHTML(el, S.s); return cleanup; }
   if (S.st === 'active') { exam(el, S.s, false); return cleanup; }
 

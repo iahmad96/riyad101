@@ -29,7 +29,12 @@ export function needName(el, go) {
 }
 
 const readQ = () => { try { return JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch { return []; } };
-const writeQ = q => { try { localStorage.setItem(QUEUE, JSON.stringify(q.slice(-200))); } catch { /* */ } };
+// حد أقصى 200 محاولة معلقة، مع عدم حذف محاولة الاختبار الرسمي أبدًا مهما كثرت التدريبات المعلقة
+const OFFICIAL_KIND = 'الاختبار الرسمي';
+const writeQ = q => {
+  if (q.length > 200) { const keep = q.filter(x => x.kind === OFFICIAL_KIND); q = [...keep, ...q.filter(x => x.kind !== OFFICIAL_KIND).slice(-Math.max(0, 200 - keep.length))].sort((a, b) => a.at - b.at); }
+  try { localStorage.setItem(QUEUE, JSON.stringify(q)); } catch { /* */ }
+};
 
 /** تسجيل محاولة منتهية */
 /** هل ما زالت محاولة بهذا المعرف تنتظر الإرسال؟ */

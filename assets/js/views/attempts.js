@@ -21,7 +21,7 @@ function sheet_(name) {
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
-    sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف', 'مرات الخروج', 'مدة الخروج (ثانية)']);
+    sh.appendRow(['الوقت', 'الشعبة', 'الاسم', 'النوع', 'الموضوع', 'الصحيح', 'من', 'النسبة %', 'المدة (ثانية)', 'المعرف', 'مرات الخروج', 'مدة الخروج (ثانية)', 'وقت الاستلام']);
     sh.setFrozenRows(1);
   }
   return sh;
@@ -31,7 +31,7 @@ function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   const T = v => { v = String(v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
   const row = [new Date(d.at), T(String(d.sec).slice(0, 10)), T(String(d.name).slice(0, 60)), T(String(d.kind).slice(0, 30)),
-    T(String(d.topic).slice(0, 120)), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, T(String(d.id).slice(0, 40)), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
+    T(String(d.topic).slice(0, 120)), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, T(String(d.id).slice(0, 40)), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0, new Date()];
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -46,7 +46,7 @@ function doGet(e) {
   if (e.parameter.key !== KEY) return out({ error: 'key' });
   const v = sheet_().getDataRange().getValues();
   v.shift();
-  return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9], leaves: r[10], away: r[11] })) });
+  return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9], leaves: r[10], away: r[11], got: r[12] instanceof Date ? r[12].getTime() : '' })) });
 }`;
 
 const setupHTML = () => `
@@ -129,6 +129,9 @@ function bindCopy(root) {
   });
 }
 
+// ترتيب المحاولات: بوقت وصولها للجدول (يسجله الخادم ولا يمكن للطالب تزويره) إن وُجد، وإلا بالوقت الذي أرسله الجهاز
+const firstSeen = (a, b) => (+a.got || +a.at) - (+b.got || +b.at);
+
 // ===== تنزيل الدرجات كملف CSV يفتح في Excel =====
 function exportCsv(rows, sec, type) {
   const R = rows.filter(r => !sec || r.sec === sec);
@@ -142,7 +145,7 @@ function exportCsv(rows, sec, type) {
   if (type === 'official') {
     head = ['الشعبة', 'الاسم', 'الدرجة', 'من', 'النسبة %', 'وقت التسليم', 'المدة (دقيقة)', 'مرات الخروج', 'مدة الخروج (ثانية)', 'عدد المحاولات', 'ملاحظة'];
     lines = keys.map(k => {
-      const o = by[k].filter(r => r.kind === 'الاختبار الرسمي').sort((a, b) => a.at - b.at);
+      const o = by[k].filter(r => r.kind === 'الاختبار الرسمي').sort(firstSeen);
       if (!o.length) return null;
       const f = o[0]; // المحاولة الأولى هي المعتمدة
       const note = [o.length > 1 ? `له ${o.length} محاولات (المعتمدة الأولى)` : '', +f.leaves >= 3 ? 'خروج متكرر من الصفحة' : ''].filter(Boolean).join('، ');
@@ -152,7 +155,7 @@ function exportCsv(rows, sec, type) {
     head = ['الشعبة', 'الاسم', 'عدد التدريبات', 'متوسط التدريبات %', 'عدد الاختبارات التجريبية', 'متوسط التجريبية %', 'درجة الاختبار الرسمي', 'آخر نشاط'];
     lines = keys.map(k => {
       const a = by[k], tr = a.filter(r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind)), mk = a.filter(r => r.kind === 'اختبار تجريبي');
-      const of = a.filter(r => r.kind === 'الاختبار الرسمي').sort((x, y) => x.at - y.at)[0];
+      const of = a.filter(r => r.kind === 'الاختبار الرسمي').sort(firstSeen)[0];
       const avg = L => (L.length ? Math.round(L.reduce((s, r) => s + (+r.pct || 0), 0) / L.length) : '');
       return [a[0].sec, a[0].name, tr.length, avg(tr), mk.length, avg(mk), of ? `${of.correct}/${of.total}` : '', stamp(Math.max(...a.map(r => +r.at)))];
     });

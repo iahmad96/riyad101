@@ -33,7 +33,6 @@ export function render(el) {
           <a class="btn" href="#/attempts">${icon('doc')} محاولات الطلاب</a>
           <a class="btn" href="#/official">${icon('clock')} معاينة الاختبار الرسمي</a>
           <a class="btn" href="#/admin">${icon('shield')} لوحة المدرب</a>
-          <a class="btn" href="https://math101.goatcounter.com" target="_blank" rel="noopener">${icon('chart')} إحصائيات الدخول</a>
         </div>
       </div>
     </section>` : `<section class="hero">

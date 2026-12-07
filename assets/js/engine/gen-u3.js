@@ -122,21 +122,24 @@ skill({
 skill({
   id: 'exp-rules', name: 'خصائص الأسس', unit: U, lesson: 'u3-l3', found: ['f-pow'],
   gen(lv) {
-    const m = rint(2, 7), n = rint(2, 5);
-    const T = [
-      [`x^{${m}} \\cdot x^{${n}}`, `x^${m + n}`, `x^{${m + n}}`, 'عند ضرب أساسات متساوية نجمع الأسس.'],
-      [`\\frac{x^{${m + n}}}{x^{${n}}}`, `x^${m}`, `x^{${m}}`, 'عند القسمة نطرح الأسس.'],
-      [`(x^{${m}})^{${n}}`, `x^${m * n}`, `x^{${m * n}}`, 'قوة القوة: نضرب الأسس.'],
-      [`(${n}x)^2`, `${n * n}x^2`, `${n * n}x^2`, '$(xy)^m = x^m y^m$ ، فنربّع العدد والمتغير معًا.'],
-      [`x^{${m}} \\cdot x^{-${m}}`, '1', '1', '$x^{-m} = \\frac{1}{x^m}$ وجمع الأسس يعطي $x^0 = 1$.']
-    ];
-    const [e, v, show, hint] = pick(lv === 1 ? T.slice(0, 3) : T);
+    // خاصية ضرب القوى ذات الأساس نفسه فقط: x^m · x^n = x^(m+n)
+    const m = rint(2, 7), n = rint(2, 6);
+    let e, v, show;
+    if (lv === 1) {
+      e = `x^{${m}} \\cdot x^{${n}}`; v = `x^${m + n}`; show = `x^{${m + n}}`;
+    } else if (lv === 2) {
+      const a = rint(2, 5), b = rint(2, 5);
+      e = `${a}x^{${m}} \\cdot ${b}x^{${n}}`; v = `${a * b}x^${m + n}`; show = `${a * b}x^{${m + n}}`;
+    } else {
+      const k = rint(2, 4);
+      e = `x^{${m}} \\cdot x^{${n}} \\cdot x^{${k}}`; v = `x^${m + n + k}`; show = `x^{${m + n + k}}`;
+    }
     return {
       prompt: `بسّط: $${e}$`,
       ans: { type: 'expr', value: v, show, form: 'expanded', single: true },
-      hints: [hint],
+      hints: [lv === 2 ? 'اضرب المعاملات معًا، ثم اجمع أسس $x$.' : 'عند ضرب أساسات متساوية نجمع الأسس: $x^m \\cdot x^n = x^{m+n}$'],
       solution: [`$${e} = ${show}$`],
-      why: 'ضرب الأسس بدل جمعها عند ضرب أساسات متساوية.'
+      why: 'ضرب الأسس بدل جمعها: $x^2 \\cdot x^3 = x^6$ ✗ والصحيح $x^5$.'
     };
   }
 });

@@ -29,8 +29,9 @@ function sheet_(name) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
-  const row = [new Date(d.at), String(d.sec).slice(0, 10), String(d.name).slice(0, 60), String(d.kind).slice(0, 30),
-    String(d.topic).slice(0, 120), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, String(d.id).slice(0, 40), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
+  const T = v => { v = String(v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
+  const row = [new Date(d.at), T(String(d.sec).slice(0, 10)), T(String(d.name).slice(0, 60)), T(String(d.kind).slice(0, 30)),
+    T(String(d.topic).slice(0, 120)), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, T(String(d.id).slice(0, 40)), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -134,7 +135,8 @@ function exportCsv(rows, sec, type) {
   const by = {};
   R.forEach(r => { const k = `${r.sec}|${String(r.name).trim()}`; (by[k] ||= []).push(r); });
   const keys = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar'));
-  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  // منع حقن الصيغ في Excel: نص يبدأ بـ = + - @ يُسبق بفاصلة عليا
+  const cell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
   const stamp = t => new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
   let head, lines;
   if (type === 'official') {

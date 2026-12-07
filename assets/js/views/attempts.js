@@ -87,7 +87,7 @@ export async function render(el, _parts, params = {}) {
 
   // ملخص لكل طالب
   const per = {};
-  list.forEach(r => { const k = `${r.sec}|${r.name}`; (per[k] ||= { sec: r.sec, name: r.name, n: 0, sum: 0, last: 0 }); per[k].n++; per[k].sum += +r.pct || 0; per[k].last = Math.max(per[k].last, r.at); });
+  list.forEach(r => { const k = nameKey(r); (per[k] ||= { sec: r.sec, name: r.name, n: 0, sum: 0, last: 0 }); per[k].n++; per[k].sum += +r.pct || 0; per[k].last = Math.max(per[k].last, r.at); });
   const students = Object.values(per).sort((a, b) => b.n - a.n);
   const link = (s, qq = q, kk = kind[0]) => `#/attempts?${new URLSearchParams({ ...(s ? { sec: s } : {}), ...(qq ? { q: qq } : {}), ...(kk ? { kind: kk } : {}) })}`;
 
@@ -100,6 +100,7 @@ export async function render(el, _parts, params = {}) {
       <div class="card"><small class="muted">الطلاب</small><h2 style="margin:0">${students.length}</h2></div>
       <div class="card"><small class="muted">متوسط النتيجة</small><h2 style="margin:0">${list.length ? Math.round(list.reduce((s, r) => s + (+r.pct || 0), 0) / list.length) : 0}%</h2></div>
     </div>
+    ${dupCard(rows, sec)}
     <div class="card"><h2>الطلاب</h2>${students.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>المحاولات</th><th>المتوسط</th><th>آخر محاولة</th></tr>
       ${students.map(s => `<tr><td><a href="${link(sec, s.name)}">${esc(s.name)}</a></td><td>${esc(s.sec)}</td><td>${s.n}</td><td><b>${Math.round(s.sum / s.n)}%</b></td><td class="small muted">${fmtDate(s.last)}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد محاولات بعد.</p>'}</div>
     <div class="card"><h2>كل المحاولات</h2>${list.length ? `<div style="overflow:auto"><table class="tbl"><tr><th>الاسم</th><th>الشعبة</th><th>النوع</th><th>الموضوع</th><th>النتيجة</th><th>المدة</th><th>الخروج</th><th>الوقت</th></tr>
@@ -129,6 +130,62 @@ function bindCopy(root) {
   });
 }
 
+// ===== كشف المحاولات المكررة في الاختبار الرسمي =====
+const OFF = 'الاختبار الرسمي';
+/** توحيد كتابة الاسم: الهمزات، الياء والألف المقصورة، التاء المربوطة، التشكيل، المسافات، «عبد الله/عبدالله»، «بن» */
+export function normName(n) {
+  return String(n ?? '').normalize('NFKC')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase()
+    .split(' ').filter(t => !['بن', 'ابن', 'بنت'].includes(t)).join(' ')
+    .replace(/(^| )(عبد|ابو) /g, '$1$2');
+}
+const nameKey = r => `${r.sec}|${normName(r.name)}`;
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/** اسمان متشابهان (بعد التوحيد): أحدهما بداية الآخر (ثنائي/ثلاثي) أو فرق حرف أو حرفين */
+export function similarNames(a, b) {
+  if (!a || !b || a === b) return false;
+  const [s, l] = [a.split(' '), b.split(' ')].sort((x, y) => x.length - y.length);
+  if (s.length >= 2 && s.length < l.length && s.every((t, i) => l[i] === t)) return true;
+  return lev(a, b) <= (Math.min(a.length, b.length) >= 12 ? 2 : 1);
+}
+/** مجموعات مشتبه بها: نفس الطالب بأكثر من محاولة، أو أسماء متشابهة في نفس الشعبة */
+export function officialSuspects(rows, sec = '') {
+  const by = {};
+  rows.filter(r => r.kind === OFF && (!sec || r.sec === sec)).forEach(r => (by[nameKey(r)] ||= []).push(r));
+  const out = [];
+  for (const L of Object.values(by)) if (L.length > 1) out.push({ type: 'same', list: [...L].sort(firstSeen) });
+  const keys = Object.keys(by);
+  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+    const [s1, n1] = keys[i].split('|'), [s2, n2] = keys[j].split('|');
+    if (s1 === s2 && similarNames(n1, n2)) out.push({ type: 'similar', list: [...by[keys[i]], ...by[keys[j]]].sort(firstSeen) });
+  }
+  return out;
+}
+const stamp = t => new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+const receipt = r => String(r.id || '').slice(-6).toUpperCase();
+
+function dupCard(rows, sec) {
+  const G = officialSuspects(rows, sec);
+  if (!G.length) return '';
+  return `<div class="card" style="border-inline-start:4px solid #c0392b"><h2>⚠️ محاولات مكررة محتملة في الاختبار الرسمي (${G.length})</h2>
+    <p class="small muted">«نفس الاسم»: الاسم نفسه بعد توحيد الكتابة (الهمزات، التاء المربوطة، المسافات…)، وتُعتمد المحاولة الأولى تلقائيًا في ملف الدرجات.
+    «اسم مشابه»: قد يكونان طالبين مختلفين، تأكد بنفسك؛ لا يُدمجان في ملف الدرجات. رقم التأكيد هو نفسه الذي يظهر للطالب بعد التسليم.</p>
+    ${G.map(g => `<div class="box" style="margin-bottom:8px"><div class="row"><b>شعبة ${esc(g.list[0].sec)}</b><span class="${g.type === 'same' ? 'chip-bad' : 'chip'} small">${g.type === 'same' ? 'نفس الاسم' : 'اسم مشابه'}</span></div>
+      <div style="overflow:auto"><table class="tbl small"><tr><th>#</th><th>الاسم كما كُتب</th><th>النتيجة</th><th>الوقت</th><th>المدة</th><th>الخروج</th><th>رقم التأكيد</th></tr>
+      ${g.list.map((r, i) => `<tr><td>${i + 1}${i === 0 ? ' (الأولى)' : ''}</td><td>${esc(r.name)}</td><td><b>${esc(r.correct)}/${esc(r.total)}</b></td><td>${esc(stamp(+r.got || +r.at))}</td><td>${Math.round((+r.secs || 0) / 60)} د</td><td>${esc(r.leaves ?? '')}</td><td dir="ltr">${esc(receipt(r))}</td></tr>`).join('')}
+      </table></div></div>`).join('')}</div>`;
+}
+
 // ترتيب المحاولات: بوقت وصولها للجدول (يسجله الخادم ولا يمكن للطالب تزويره) إن وُجد، وإلا بالوقت الذي أرسله الجهاز
 const firstSeen = (a, b) => (+a.got || +a.at) - (+b.got || +b.at);
 
@@ -136,11 +193,12 @@ const firstSeen = (a, b) => (+a.got || +a.at) - (+b.got || +b.at);
 function exportCsv(rows, sec, type) {
   const R = rows.filter(r => !sec || r.sec === sec);
   const by = {};
-  R.forEach(r => { const k = `${r.sec}|${String(r.name).trim()}`; (by[k] ||= []).push(r); });
+  R.forEach(r => { (by[nameKey(r)] ||= []).push(r); });
+  const similar = {}; // أسماء مشابهة لكل طالب (تنبيه فقط، بدون دمج)
+  officialSuspects(rows, sec).filter(g => g.type === 'similar').forEach(g => g.list.forEach(r => g.list.forEach(o => { if (nameKey(o) !== nameKey(r)) (similar[nameKey(r)] ||= new Set()).add(o.name); })));
   const keys = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar'));
   // منع حقن الصيغ في Excel: نص يبدأ بـ = + - @ يُسبق بفاصلة عليا
   const cell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
-  const stamp = t => new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
   let head, lines;
   if (type === 'official') {
     head = ['الشعبة', 'الاسم', 'الدرجة', 'من', 'النسبة %', 'وقت التسليم', 'المدة (دقيقة)', 'مرات الخروج', 'مدة الخروج (ثانية)', 'عدد المحاولات', 'ملاحظة'];
@@ -148,7 +206,9 @@ function exportCsv(rows, sec, type) {
       const o = by[k].filter(r => r.kind === 'الاختبار الرسمي').sort(firstSeen);
       if (!o.length) return null;
       const f = o[0]; // المحاولة الأولى هي المعتمدة
-      const note = [o.length > 1 ? `له ${o.length} محاولات (المعتمدة الأولى)` : '', +f.leaves >= 3 ? 'خروج متكرر من الصفحة' : ''].filter(Boolean).join('، ');
+      const names = [...new Set(o.map(r => String(r.name).trim()))];
+      const note = [o.length > 1 ? `له ${o.length} محاولات (المعتمدة الأولى)` : '', names.length > 1 ? `كُتب اسمه: ${names.join(' / ')}` : '',
+        similar[k] ? `اسم مشابه في نفس الشعبة: ${[...similar[k]].join(' / ')}` : '', +f.leaves >= 3 ? 'خروج متكرر من الصفحة' : ''].filter(Boolean).join('، ');
       return [f.sec, f.name, f.correct, f.total, f.pct, stamp(f.at), Math.round((+f.secs || 0) / 60), f.leaves, f.away, o.length, note];
     }).filter(Boolean);
   } else {

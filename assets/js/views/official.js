@@ -131,7 +131,7 @@ function exam(el, s, preview) {
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
     s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
-    save({ ...s, qs: undefined, vals: undefined }); // لا نحتفظ بالأسئلة بعد التسليم
+    save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
     render(el, []);
   };
@@ -158,9 +158,15 @@ function yourAns(q, v) {
   return esc(String(v));
 }
 function previewReview(el, s, results, correct, total) {
-  el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p style="font-size:1.2rem">النتيجة: <b>${correct}</b> من ${total}</p><p class="muted small">مرات الخروج: ${s.leaves} (لا يراها الطالب). هذه المراجعة تظهر لك فقط، والطالب يرى درجته بدون الحلول.</p><a class="btn" href="#/official">إعادة المعاينة</a></div>
-    <div class="card"><div class="row"><h2 style="margin:0">مراجعة الأسئلة</h2><span class="spacer"></span><button type="button" class="btn btn-sm" id="onlyWrong">الأخطاء فقط</button></div><div id="sols"></div></div>`;
-  const sols = el.querySelector('#sols');
+  el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p style="font-size:1.2rem">النتيجة: <b>${correct}</b> من ${total}</p><p class="muted small">مرات الخروج: ${s.leaves} (لا يراها الطالب). الطالب يرى مراجعة أسئلته بعد انتهاء اختبار كل الشعب.</p><a class="btn" href="#/official">إعادة المعاينة</a></div>
+    <div class="card"><div id="rev"></div></div>`;
+  reviewList(el.querySelector('#rev'), s, results);
+  window.scrollTo(0, 0);
+}
+function reviewList(box, s, results) {
+  box.innerHTML = `<div class="row"><h2 style="margin:0">مراجعة الأسئلة</h2><span class="spacer"></span><button type="button" class="btn btn-sm" id="onlyWrong">الأخطاء فقط</button></div><div id="sols"></div>`;
+  const el = box;
+  const sols = box.querySelector('#sols');
   const draw = onlyWrong => {
     sols.innerHTML = s.qs.map((q, i) => {
       const r = results[i];
@@ -175,8 +181,13 @@ function previewReview(el, s, results, correct, total) {
   draw(false);
   let ow = false;
   el.querySelector('#onlyWrong').addEventListener('click', e => { ow = !ow; e.target.textContent = ow ? 'كل الأسئلة' : 'الأخطاء فقط'; draw(ow); });
-  window.scrollTo(0, 0);
 }
+// تفتح المراجعة للطلاب بعد انتهاء آخر شعبة
+const reviewOpenAt = () => {
+  const ends = Object.entries(X.days).map(([sec, d]) => { const w = winOf(sec); return new Date(`${d}T${w ? w[1] : '23:59'}:00+03:00`).getTime(); });
+  return Math.max(...ends) + 10 * 60000;
+};
+const fmtWhen = ms => new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
 
 // صفحة «تم التسليم» مع الدرجة وإيصال يمكن تصويره
 function doneHTML(el, s) {
@@ -202,6 +213,11 @@ function doneHTML(el, s) {
       <p class="small" style="margin-top:14px">${pend ? '⏳ نتيجتك محفوظة في جهازك وستُرسل للمدرب تلقائيًا عند الاتصال بالإنترنت. لا تمسح بيانات المتصفح.' : '✅ أُرسلت نتيجتك للمدرب.'}</p>
       <p class="muted small">لا يمكن إعادة الاختبار. يمكنك تصوير هذه الصفحة كإثبات للتسليم.</p>
       <a class="btn" href="#/">العودة للرئيسية</a>
-    </div>`;
+    </div>
+    ${s.qs ? (Date.now() >= reviewOpenAt()
+      ? '<div class="card" id="rev"></div>'
+      : `<div class="card"><h2>مراجعة أخطائك</h2><p class="muted">تقدر تراجع أسئلتك وإجاباتك والحلول بعد انتهاء اختبار كل الشعب: <b>${fmtWhen(reviewOpenAt())}</b>. لا تمسح بيانات المتصفح حتى تحتفظ بها.</p></div>`) : ''}`;
+  const rv = el.querySelector('#rev');
+  if (rv) reviewList(rv, s, s.qs.map((q, i) => grade(q, s.vals[i])));
   if (pend) { flush(); setTimeout(() => { if (!isPending(s.receipt)) doneHTML(el, s); }, 4000); }
 }

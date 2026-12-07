@@ -4,6 +4,7 @@ import { buildExamSet } from '../engine/bank.js';
 import { renderQuestion, grade } from '../engine/runner.js';
 import { fmtTime, toast, ask, shuffle } from '../core/util.js';
 import { currentSection, isTrainer } from '../core/gate.js';
+import { answerMd } from '../core/checker.js';
 import { recordAttempt, getName, isPending, flush } from '../core/attempts.js';
 import { OFFICIAL as X } from '../../../content/official.js';
 
@@ -128,7 +129,7 @@ function exam(el, s, preview) {
     const correct = results.filter(r => r.ok).length, total = s.qs.length;
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
-    if (preview) { el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p>النتيجة: ${correct} من ${total}. مرات الخروج: ${s.leaves} (لا يراها الطالب).</p><a class="btn" href="#/official">إعادة المعاينة</a></div>`; return; }
+    if (preview) { previewReview(el, s, results, correct, total); return; }
     s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save({ ...s, qs: undefined, vals: undefined }); // لا نحتفظ بالأسئلة بعد التسليم
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
@@ -146,6 +147,36 @@ function exam(el, s, preview) {
   if (Date.now() < s.end) { warn(); show(); }
 }
 
+
+// مراجعة المعاينة (للمدرب فقط): كل سؤال مع إجابتك والإجابة الصحيحة والحل
+function yourAns(q, v) {
+  const t = q.ans.type;
+  if (v == null || v === '' || (Array.isArray(v) && v.flat().every(x => String(x ?? '').trim() === ''))) return 'بدون إجابة';
+  if (t === 'mcq') return answerMd({ type: 'mcq', options: q.ans.options, correct: v });
+  if (t === 'matrix' && Array.isArray(v)) return `$\\begin{bmatrix}${v.map(r => r.map(x => x || '?').join('&')).join('\\\\')}\\end{bmatrix}$`;
+  if (t === 'fields' && Array.isArray(v)) return q.ans.fields.map((f, i) => `${f.label}: ${v[i] || '—'}`).join('، ');
+  return esc(String(v));
+}
+function previewReview(el, s, results, correct, total) {
+  el.innerHTML = `<div class="card" style="text-align:center"><h2>انتهت المعاينة</h2><p style="font-size:1.2rem">النتيجة: <b>${correct}</b> من ${total}</p><p class="muted small">مرات الخروج: ${s.leaves} (لا يراها الطالب). هذه المراجعة تظهر لك فقط، والطالب يرى درجته بدون الحلول.</p><a class="btn" href="#/official">إعادة المعاينة</a></div>
+    <div class="card"><div class="row"><h2 style="margin:0">مراجعة الأسئلة</h2><span class="spacer"></span><button type="button" class="btn btn-sm" id="onlyWrong">الأخطاء فقط</button></div><div id="sols"></div></div>`;
+  const sols = el.querySelector('#sols');
+  const draw = onlyWrong => {
+    sols.innerHTML = s.qs.map((q, i) => {
+      const r = results[i];
+      if (onlyWrong && r.ok) return '';
+      return `<div class="qcard ${r.ok ? 'is-ok' : 'is-bad'}" style="margin-top:12px"><div class="qhead"><span class="qnum">${i + 1}</span><span class="chips"><span class="chip ${r.ok ? 'chip-ok' : 'chip-bad'}">${r.ok ? 'صحيحة' : r.blank ? 'بدون إجابة' : 'خاطئة'}</span><span class="chip">${esc(q.skillName || '')}</span></span></div>
+        <div class="qprompt">${md(q.prompt)}</div>${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
+        ${r.ok ? '' : `<p>إجابتك: ${md(yourAns(q, s.vals[i]))}</p>`}
+        <p class="final">الإجابة الصحيحة: ${md(answerMd(q.ans))}</p>
+        ${(q.solution || []).length ? `<details><summary>الحل التفصيلي</summary><ol class="steps">${q.solution.map(x => `<li>${md(x)}</li>`).join('')}</ol></details>` : ''}</div>`;
+    }).join('') || '<p class="muted">لا توجد أخطاء 👏</p>';
+  };
+  draw(false);
+  let ow = false;
+  el.querySelector('#onlyWrong').addEventListener('click', e => { ow = !ow; e.target.textContent = ow ? 'كل الأسئلة' : 'الأخطاء فقط'; draw(ow); });
+  window.scrollTo(0, 0);
+}
 
 // صفحة «تم التسليم» مع الدرجة وإيصال يمكن تصويره
 function doneHTML(el, s) {

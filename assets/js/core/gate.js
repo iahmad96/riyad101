@@ -10,7 +10,7 @@ const SECTIONS = {
   "28": "11bf97c9da22690ff851d0d98aa8f411171052580b52175af7e39208901a53dc",
   "29": "568a237777a2e1c8d0c161351402248a9eaf42b08f79474e070096b09a4c6eca",
   "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be",
-  "trainer": "68fd2fec1a5286e4da93ed6bfc36db4eb8f18edebebe44c66475b647dbc3a07c"
+  "trainer": "929e3f5008ba2f096e6e8d9bdabcecd722dfc20906815e12067292da9efc10f5"
 };
 
 const KEY = 'riyad101:access:v1';

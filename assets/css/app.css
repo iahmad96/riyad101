@@ -260,9 +260,10 @@ svg.fig .lbl { fill: var(--text); font-size: 14px; font-style: italic; font-fami
 .mk { min-height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; font-size: 1.15rem; font-family: 'Cambria Math', 'Times New Roman', var(--font); user-select: none; -webkit-user-select: none; touch-action: manipulation; color: var(--text); }
 .mk:active { filter: brightness(.9); }
 .mk-num { background: var(--surface); font-weight: 600; font-size: 1.25rem; }
-.mk-op { background: var(--info-bg); color: var(--primary, #1d4ed8); font-weight: 700; }
+.mk-op { background: var(--info-bg); color: #1D4ED8; font-weight: 700; }
 .mk-var { background: var(--ok-bg); color: var(--ok); font-style: italic; font-weight: 600; }
 .mk-del { background: var(--bad-bg); color: var(--bad); }
+[data-theme="dark"] .mk-op { color: #9DB8F5; }
 .qcard-wrap + .qcard-wrap { margin-top: 12px; }
 
 /* ===== الاختبار ===== */

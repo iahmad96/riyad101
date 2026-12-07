@@ -4,27 +4,36 @@ import { check, answerMd } from '../core/checker.js';
 import { store } from '../core/store.js';
 import { esc, LETTERS } from '../core/util.js';
 
-const KEYS = {
-  base: ['7', '8', '9', '÷', '⌫', '4', '5', '6', '×', '(', '1', '2', '3', '−', ')', '0', '.', '/', '+', '^'],
-  alg: ['x', 'y', 'x²', '√'],
-  set: ['{', '}', ',', '∅'],
-  roots: [',', '±', 'x'],
+// لوحة الرموز: صف علوي للمتغيرات والأسس (أخضر)، ثم الأرقام بترتيب الآلة الحاسبة (يسار) والعمليات (يمين)
+const TOP = {
+  num: ['^', '√', 'π'],
+  expr: ['x', 'y', 'x²', '^', '√', 'π'],
+  fields: ['x', 'y', 'x²', '^', '√', 'π'],
+  set: ['{', '}', ',', '∅', 'a', 'b'],
+  roots: ['x', ',', '±', '^', '√'],
 };
-
+const PAD = [
+  ['7', '8', '9', '+', '−'],
+  ['4', '5', '6', '×', '÷'],
+  ['1', '2', '3', '(', ')'],
+  ['0', '.', '⌫', '/'],
+];
 function previewTex(s) {
-  let t = String(s).replace(/\*/g, '\\times ').replace(/×/g, '\\times ').replace(/÷/g, '\\div ')
+  let t = String(s).replace(/\{/g, '\\{').replace(/\}/g, '\\}') // أقواس المجموعات أولًا حتى لا تُفسد أقواس الأسس والجذور
+    .replace(/\*/g, '\\times ').replace(/×/g, '\\times ').replace(/÷/g, '\\div ')
     .replace(/−/g, '-').replace(/\^(-?\d+|\w)/g, '^{$1}').replace(/√(\d+|\w)/g, '\\sqrt{$1}')
-    .replace(/∅/g, '\\phi ').replace(/\{/g, '\\{').replace(/\}/g, '\\}').replace(/π/g, '\\pi ').replace(/±/g, '\\pm ');
+    .replace(/∅/g, '\\phi ').replace(/π/g, '\\pi ').replace(/±/g, '\\pm ');
   return t;
 }
 
 function keyboardHTML(type) {
-  const keys = [...KEYS.base];
-  if (type === 'expr' || type === 'fields') keys.push(...KEYS.alg);
-  if (type === 'set') keys.push(...KEYS.set, 'a', 'b');
-  if (type === 'roots') keys.push(...KEYS.roots);
-  return `<div class="mkb" role="group" aria-label="لوحة مفاتيح رياضية">${keys.map(k =>
-    `<button type="button" class="mk${k === '⌫' ? ' mk-del' : ''}" data-k="${esc(k)}" aria-label="${k === '⌫' ? 'حذف' : esc(k)}">${esc(k)}</button>`).join('')}</div>`;
+  const OPS = '+−×÷()/';
+  const btn = (k, cls = '') => `<button type="button" class="mk${cls}" data-k="${esc(k)}" aria-label="${k === '⌫' ? 'حذف' : esc(k)}">${esc(k)}</button>`;
+  const top = TOP[type] || TOP.num;
+  return `<div class="mkb" role="group" aria-label="لوحة مفاتيح رياضية">
+    <div class="mk-row mk-top" style="grid-template-columns:repeat(${top.length},1fr)">${top.map(k => btn(k, ' mk-var')).join('')}</div>
+    <div class="mk-pad">${PAD.map(row => row.map((k, j) => btn(k, (k === '⌫' ? ' mk-del' : OPS.includes(k) ? ' mk-op' : ' mk-num') + (j === 3 ? ' mk-gap' : '') + (j === 3 && row.length === 4 ? ' mk-wide' : ''))).join('')).join('')}</div>
+  </div>`;
 }
 
 function insertAt(inp, text) {

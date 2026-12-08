@@ -14,7 +14,8 @@ const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربع�
 export const todayKSA = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
 export const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 const pad = t => (t.length === 4 ? '0' + t : t);
-export const winOf = sec => { const w = (X.windows || {})[sec]; return w && w[0] && w[1] ? [pad(w[0]), pad(w[1])] : null; };
+export const resitOf = sec => (X.resit || {})[sec] || null;
+export const winOf = sec => { const w = resitOf(sec)?.window || (X.windows || {})[sec]; return w && w[0] && w[1] ? [pad(w[0]), pad(w[1])] : null; };
 export const timeLabel = t => { const [h, m] = t.split(':').map(Number); const h12 = h % 12 || 12; return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
 export const winLabel = sec => { const w = winOf(sec); return w ? `من ${timeLabel(w[0])} إلى ${timeLabel(w[1])}` : ''; };
 export const dayLabel = d => { const dt = new Date(d + 'T12:00:00+03:00'); return `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][dt.getUTCMonth()]}`; };
@@ -46,19 +47,19 @@ export const isRetake = () => {
   const me = getName(), list = X.retake.names[currentSection()] || [];
   return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));
 };
-const key = () => (isRetake() ? KEY + ':retake' : KEY);
+const key = () => (resitOf(currentSection()) ? KEY + ':resit' : isRetake() ? KEY + ':retake' : KEY);
 const load = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
 const save = s => { try { localStorage.setItem(key(), JSON.stringify(s)); } catch { /* */ } };
 
 /** حالة الاختبار للطالب الحالي: none | soon | open | closed | done | active */
 export function officialStatus() {
   if (!X.ACTIVE) return { st: 'none' };
-  const sec = currentSection(), day = X.days[sec];
+  const sec = currentSection(), day = resitOf(sec)?.day || X.days[sec];
   if (!day) return { st: 'none' };
   const s = load(), t = todayKSA();
   if (s?.submitted) return { st: 'done', day, s };
   if (s?.started) return { st: 'active', day, s };
-  if (isRetake()) return { st: 'open', day, retake: true };
+  if (!resitOf(sec) && isRetake()) return { st: 'open', day, retake: true };
   if (t < day) return { st: 'soon', day };
   if (t > day) return { st: 'closed', day };
   if ((X.hold || []).includes(sec)) return { st: 'soon', day, today: true, hold: true };
@@ -165,7 +166,7 @@ function exam(el, s, preview) {
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
-    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: isRetake() ? X.title + ' (إعادة)' : X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
     render(el, []);

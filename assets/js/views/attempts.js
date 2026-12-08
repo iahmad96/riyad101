@@ -9,7 +9,7 @@ const KINDS = [
   ['', 'الكل'],
   ['official', 'الاختبار الرسمي', r => r.kind === 'الاختبار الرسمي'],
   ['mock', 'الاختبارات التجريبية', r => r.kind === 'اختبار تجريبي'],
-  ['train', 'التدريبات', r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind)]
+  ['train', 'التدريبات', r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind) && !String(r.kind).startsWith('ملغى')]
 ];
 
 export const SCRIPT = `// منصة رياضيات 101: استقبال محاولات الطلاب
@@ -143,7 +143,10 @@ function exportCsv(rows, sec, type) {
     head = ['الشعبة', 'الاسم', 'الدرجة', 'من', 'النسبة %', 'وقت التسليم', 'المدة (دقيقة)', 'مرات الخروج', 'مدة الخروج (ثانية)', 'عدد المحاولات', 'ملاحظة'];
     lines = keys.map(k => {
       const o = by[k].filter(r => r.kind === 'الاختبار الرسمي').sort((a, b) => a.at - b.at);
-      if (!o.length) return null;
+      if (!o.length) {
+        const c = by[k].find(r => String(r.kind).startsWith('ملغى'));
+        return c ? [c.sec, c.name, 'ملغاة', c.total, '', stamp(c.at), Math.round((+c.secs || 0) / 60), c.leaves, c.away, 1, 'أُلغيت الدرجة بقرار المدرب'] : null;
+      }
       const f = o[0]; // المحاولة الأولى هي المعتمدة
       const note = [o.length > 1 ? `له ${o.length} محاولات (المعتمدة الأولى)` : '', +f.leaves >= 3 ? 'خروج متكرر من الصفحة' : ''].filter(Boolean).join('، ');
       return [f.sec, f.name, f.correct, f.total, f.pct, stamp(f.at), Math.round((+f.secs || 0) / 60), f.leaves, f.away, o.length, note];

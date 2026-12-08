@@ -38,7 +38,10 @@ function bindRetake(el) {
   });
 }
 export const isRetake = () => {
-  if (!X.retake || Date.now() >= Date.parse(X.retake.until)) return false;
+  if (!X.retake) return false;
+  // من بدأ الإعادة قبل الإغلاق يكملها ويسلّمها حتى لو انتهى وقت الإعادة (لا تضيع محاولته)
+  try { if (JSON.parse(localStorage.getItem(KEY + ':retake') || 'null')?.started) return true; } catch { /* */ }
+  if (Date.now() >= Date.parse(X.retake.until)) return false;
   if (codeOk()) return true;
   const me = getName(), list = X.retake.names[currentSection()] || [];
   return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));

@@ -15,7 +15,7 @@ const SECTIONS = {
 
 // دخول الشعب مفتوح بدون كلمة مرور (المدرب يبقى بكلمته). اجعلها false لإرجاع كلمات المرور:
 // عندها يُطلب من كل طالب دخل وقت الفتح إدخال كلمة شعبته.
-const OPEN_SECTIONS = true;
+const OPEN_SECTIONS = false;
 const OPEN_MARK = 'open';
 
 const KEY = 'riyad101:access:v1';

@@ -154,7 +154,7 @@ function exportCsv(rows, sec, type) {
   } else {
     head = ['الشعبة', 'الاسم', 'عدد التدريبات', 'متوسط التدريبات %', 'عدد الاختبارات التجريبية', 'متوسط التجريبية %', 'درجة الاختبار الرسمي', 'آخر نشاط'];
     lines = keys.map(k => {
-      const a = by[k], tr = a.filter(r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind)), mk = a.filter(r => r.kind === 'اختبار تجريبي');
+      const a = by[k], tr = a.filter(r => !['الاختبار الرسمي', 'اختبار تجريبي'].includes(r.kind) && !String(r.kind).startsWith('ملغى')), mk = a.filter(r => r.kind === 'اختبار تجريبي');
       const of = a.filter(r => r.kind === 'الاختبار الرسمي').sort((x, y) => x.at - y.at)[0];
       const avg = L => (L.length ? Math.round(L.reduce((s, r) => s + (+r.pct || 0), 0) / L.length) : '');
       return [a[0].sec, a[0].name, tr.length, avg(tr), mk.length, avg(mk), of ? `${of.correct}/${of.total}` : '', stamp(Math.max(...a.map(r => +r.at)))];

@@ -20,7 +20,14 @@ export const winLabel = sec => { const w = winOf(sec); return w ? `من ${timeLa
 export const dayLabel = d => { const dt = new Date(d + 'T12:00:00+03:00'); return `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][dt.getUTCMonth()]}`; };
 // إعادة الاختبار لطلاب محددين بالاسم (يقرره المدرب)، بحفظ منفصل حتى لا تمنعها المحاولة الأولى
 const norm = t => String(t || '').replace(/[\u200e\u200f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-export const isRetake = () => !!X.retake && Date.now() < Date.parse(X.retake.until) && (X.retake.names[currentSection()] || []).map(norm).includes(norm(getName()));
+// مطابقة مرنة: تتجاهل الهمزات والمسافات وتكرار الياء، وتقبل تطابق الاسم الأول والأخير
+const loose = t => norm(t).replace(/يي/g, 'ي').replace(/\s+/g, '');
+const ends = t => { const w = norm(t).split(' '); return w.length > 1 ? loose(w[0]) + '|' + loose(w[w.length - 1]) : loose(t); };
+export const isRetake = () => {
+  if (!X.retake || Date.now() >= Date.parse(X.retake.until)) return false;
+  const me = getName(), list = X.retake.names[currentSection()] || [];
+  return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));
+};
 const key = () => (isRetake() ? KEY + ':retake' : KEY);
 const load = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
 const save = s => { try { localStorage.setItem(key(), JSON.stringify(s)); } catch { /* */ } };

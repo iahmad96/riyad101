@@ -5,6 +5,7 @@ import { renderQuestion, grade } from '../engine/runner.js';
 import { fmtTime, toast, ask, shuffle } from '../core/util.js';
 import { currentSection, isTrainer } from '../core/gate.js';
 import { answerMd } from '../core/checker.js';
+import { toMcq } from '../engine/to-mcq.js';
 import { recordAttempt, getName, isPending, flush } from '../core/attempts.js';
 import { OFFICIAL as X } from '../../../content/official.js';
 
@@ -38,7 +39,8 @@ export function officialStatus() {
 function buildExam() {
   const skills = [...X.units.flatMap(u => Object.values(SKILLS).filter(s => s.unit === u).map(s => s.id)),
     ...X.lessons.flatMap(l => ALL_LESSONS.find(x => x.id === l)?.skills || [])];
-  return buildExamSet({ skills, count: X.count, mix: { 1: X.levels[1] * 100, 2: X.levels[2] * 100, 3: X.levels[3] * 100 } });
+  const qs = buildExamSet({ skills, count: X.count, mix: { 1: X.levels[1] * 100, 2: X.levels[2] * 100, 3: X.levels[3] * 100 } });
+  return X.allMcq ? qs.map(toMcq) : qs;
 }
 
 let timerId = null, unbind = null;
@@ -62,7 +64,7 @@ export function render(el, _p, params = {}) {
       <h2>قبل أن تبدأ</h2>
       <ul class="dots" style="line-height:2">
         <li><b>${X.count}</b> سؤالًا في <b>${X.minutes}</b> دقيقة، والوقت يبدأ عند الضغط على «ابدأ».</li>
-        <li>سؤال واحد في كل مرة، <b>ولا يمكن الرجوع</b> للسؤال السابق.</li>
+        <li>${X.allMcq ? 'كل الأسئلة <b>اختيار من متعدد</b>. ' : ''}سؤال واحد في كل مرة، ${X.allowBack ? 'و<b>تقدر ترجع</b> للأسئلة السابقة وتعدّل إجاباتك قبل التسليم.' : '<b>ولا يمكن الرجوع</b> للسؤال السابق.'}</li>
         <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
         <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
         <li>أسئلتك مختلفة عن أسئلة زملائك.</li>
@@ -111,7 +113,7 @@ function exam(el, s, preview) {
     <div id="warn"></div>
     <div class="bar" style="margin:8px 0"><i id="prog"></i></div>
     <div class="qslot"></div>
-    <div class="row" style="margin-top:12px"><span class="muted small" id="cnt"></span><span class="spacer"></span><button class="btn btn-primary" id="nx"></button></div>`;
+    <div class="row" style="margin-top:12px">${X.allowBack ? '<button class="btn" id="pv">→ السابق</button>' : ''}<span class="muted small" id="cnt" style="margin-inline:8px"></span><span class="spacer"></span><button class="btn btn-primary" id="nx"></button></div>`;
   const slot = el.querySelector('.qslot'), timer = el.querySelector('.timer'), nx = el.querySelector('#nx');
   // رصد الخروج يعمل بصمت: لا يظهر للطالب، ويصل العدد للمدرب مع النتيجة
   const warn = () => { if (preview) el.querySelector('#warn').innerHTML = s.leaves ? `<div class="notice small">(معاينة المدرب) مرات الخروج: ${s.leaves}</div>` : ''; };
@@ -121,7 +123,9 @@ function exam(el, s, preview) {
     el.querySelector('#cnt').textContent = `السؤال ${i + 1} من ${s.qs.length}`;
     el.querySelector('#prog').style.width = `${(i / s.qs.length) * 100}%`;
     nx.textContent = i < s.qs.length - 1 ? 'التالي ←' : 'تسليم الاختبار';
+    const pv = el.querySelector('#pv'); if (pv) pv.disabled = i === 0;
   };
+  el.querySelector('#pv')?.addEventListener('click', () => { if (s.cur > 0) { s.cur--; persist(); show(); } });
   const submit = auto => {
     cleanup();
     el.querySelector('.exam-wm')?.remove();
@@ -138,9 +142,12 @@ function exam(el, s, preview) {
   nx.addEventListener('click', async () => {
     const i = s.cur, blank = grade(s.qs[i], s.vals[i]).blank;
     if (i < s.qs.length - 1) {
-      if (blank && !(await ask('لم تُجب عن هذا السؤال، ولن تستطيع الرجوع إليه. هل تنتقل للتالي؟', { ok: 'انتقل' }))) return;
+      if (!X.allowBack && blank && !(await ask('لم تُجب عن هذا السؤال، ولن تستطيع الرجوع إليه. هل تنتقل للتالي؟', { ok: 'انتقل' }))) return;
       s.cur++; persist(); show();
-    } else if (await ask('تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.', { ok: 'تسليم' })) submit(false);
+    } else {
+      const left = s.qs.filter((q, k) => grade(q, s.vals[k]).blank).length;
+      if (await ask(`${left ? `باقي ${left} سؤال بدون إجابة. ` : ''}تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.`, { ok: 'تسليم' })) submit(false);
+    }
   });
   const tick = () => { const left = (s.end - Date.now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
   timerId = setInterval(tick, 1000); tick();

@@ -98,7 +98,7 @@ export function render(el, _p, params = {}) {
         <li><b>${X.count}</b> سؤالًا في <b>${X.minutes}</b> دقيقة، والوقت يبدأ عند الضغط على «ابدأ».</li>
         <li>${X.allMcq ? 'كل الأسئلة <b>اختيار من متعدد</b>. ' : ''}سؤال واحد في كل مرة، ${X.allowBack ? 'و<b>تقدر ترجع</b> للأسئلة السابقة وتعدّل إجاباتك قبل التسليم.' : '<b>ولا يمكن الرجوع</b> للسؤال السابق.'}</li>
         <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
-        ${X.maxLeaves ? `<li style="color:var(--bad)"><b>الخروج من صفحة الاختبار يُسجَّل</b> (تبديل التطبيق، فتح إشعار أو اتصال، سحب مركز الإشعارات، قفل الشاشة). <b>عند الخروج رقم ${X.maxLeaves} يُسلَّم اختبارك تلقائيًا.</b> قبل أن تبدأ: فعّل «عدم الإزعاج»، واجعل قفل الشاشة التلقائي «أبدًا».</li>` : ''}
+        ${X.maxLeaves ? `<li style="color:var(--bad)"><b>الخروج من صفحة الاختبار يُسجَّل</b> (تبديل التطبيق، فتح إشعار أو اتصال، سحب مركز الإشعارات، الضغط على زر القفل). <b>عند الخروج رقم ${X.maxLeaves} يُسلَّم اختبارك تلقائيًا.</b> نوم الشاشة وحده لا يُحتسب خروجًا. قبل أن تبدأ: فعّل «عدم الإزعاج».</li>` : ''}
         <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
         <li>أسئلتك مختلفة عن أسئلة زملائك.</li>
         <li>قد يطلب منك المدرب في المحاضرة حل سؤال مشابه أمامه للتحقق.</li>
@@ -123,16 +123,43 @@ function exam(el, s, preview) {
   // رصد الخروج من الصفحة
   const MAX = X.maxLeaves || 0; // عند هذا العدد من الخروج يُسلَّم الاختبار تلقائيًا (0 = بدون)
   let done = false;
-  const onHide = () => { if (done) return; el.classList.add('exam-away'); if (!s.hiddenSince) { s.hiddenSince = Date.now(); s.leaves++; persist(); } };
+  // إبقاء الشاشة مضاءة أثناء الاختبار حتى لا ينام الجوال (Screen Wake Lock)
+  let wake = null;
+  const keepAwake = async () => { try { if ('wakeLock' in navigator && !document.hidden && !done) wake = await navigator.wakeLock.request('screen'); } catch { /* غير مدعوم */ } };
+  const releaseAwake = () => { try { wake?.release(); } catch { /* */ } wake = null; };
+  // نوم الشاشة لا يُحتسب خروجًا: إذا لم يلمس الطالب الشاشة 25 ثانية قبل الاختفاء نعدّه سكونًا
+  const IDLE_MS = 25000;
+  let lastTouch = Date.now();
+  const touched = () => { lastTouch = Date.now(); };
+  ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll'].forEach(ev => document.addEventListener(ev, touched, { passive: true, capture: true }));
+  const onHide = () => {
+    if (done) return;
+    el.classList.add('exam-away');
+    if (s.hiddenSince) return;
+    s.hiddenSince = Date.now();
+    s.sleeping = Date.now() - lastTouch >= IDLE_MS;
+    if (s.sleeping) s.sleeps = (s.sleeps || 0) + 1; else s.leaves++;
+    persist();
+  };
   const onShow = () => {
     if (done) return;
-    el.classList.remove('exam-away');
-    if (s.hiddenSince) { s.awayMs += Date.now() - s.hiddenSince; s.hiddenSince = 0; persist(); if (MAX && s.leaves >= MAX) { submit('leaves'); return; } warn(); }
+    el.classList.remove('exam-away'); touched(); keepAwake();
+    if (s.hiddenSince) {
+      if (!s.sleeping) s.awayMs += Date.now() - s.hiddenSince;
+      s.hiddenSince = 0; s.sleeping = false; persist();
+      if (MAX && s.leaves >= MAX) { submit('leaves'); return; }
+      warn();
+    }
   };
   const vis = () => (document.hidden ? onHide() : onShow());
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('blur', onHide); window.addEventListener('focus', onShow);
-  unbind = () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('blur', onHide); window.removeEventListener('focus', onShow); };
+  unbind = () => {
+    document.removeEventListener('visibilitychange', vis); window.removeEventListener('blur', onHide); window.removeEventListener('focus', onShow);
+    ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll'].forEach(ev => document.removeEventListener(ev, touched, { capture: true }));
+    releaseAwake();
+  };
+  keepAwake();
 
   // عودة بعد إغلاق الصفحة أثناء الاختبار: تُحسب خروجًا واحدًا (إن لم يُحسب عند الإغلاق)
   if (s.resumedOnce) {

@@ -98,6 +98,7 @@ export function render(el, _p, params = {}) {
         <li><b>${X.count}</b> سؤالًا في <b>${X.minutes}</b> دقيقة، والوقت يبدأ عند الضغط على «ابدأ».</li>
         <li>${X.allMcq ? 'كل الأسئلة <b>اختيار من متعدد</b>. ' : ''}سؤال واحد في كل مرة، ${X.allowBack ? 'و<b>تقدر ترجع</b> للأسئلة السابقة وتعدّل إجاباتك قبل التسليم.' : '<b>ولا يمكن الرجوع</b> للسؤال السابق.'}</li>
         <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
+        ${X.maxLeaves ? `<li style="color:var(--bad)"><b>الخروج من صفحة الاختبار يُسجَّل</b> (تبديل التطبيق، فتح إشعار أو اتصال، سحب مركز الإشعارات، قفل الشاشة). <b>عند الخروج رقم ${X.maxLeaves} يُسلَّم اختبارك تلقائيًا.</b> قبل أن تبدأ: فعّل «عدم الإزعاج»، واجعل قفل الشاشة التلقائي «أبدًا».</li>` : ''}
         <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
         <li>أسئلتك مختلفة عن أسئلة زملائك.</li>
         <li>قد يطلب منك المدرب في المحاضرة حل سؤال مشابه أمامه للتحقق.</li>
@@ -120,9 +121,13 @@ export function render(el, _p, params = {}) {
 function exam(el, s, preview) {
   const persist = () => { if (!preview) save(s); };
   // رصد الخروج من الصفحة
-  const onHide = () => { if (!s.hiddenSince) { s.hiddenSince = Date.now(); s.leaves++; persist(); } };
+  const MAX = X.maxLeaves || 0; // عند هذا العدد من الخروج يُسلَّم الاختبار تلقائيًا (0 = بدون)
+  let done = false;
+  const onHide = () => { if (done) return; el.classList.add('exam-away'); if (!s.hiddenSince) { s.hiddenSince = Date.now(); s.leaves++; persist(); } };
   const onShow = () => {
-    if (s.hiddenSince) { s.awayMs += Date.now() - s.hiddenSince; s.hiddenSince = 0; persist(); warn(); }
+    if (done) return;
+    el.classList.remove('exam-away');
+    if (s.hiddenSince) { s.awayMs += Date.now() - s.hiddenSince; s.hiddenSince = 0; persist(); if (MAX && s.leaves >= MAX) { submit('leaves'); return; } warn(); }
   };
   const vis = () => (document.hidden ? onHide() : onShow());
   document.addEventListener('visibilitychange', vis);
@@ -147,8 +152,12 @@ function exam(el, s, preview) {
     <div class="qslot"></div>
     <div class="row" style="margin-top:12px">${X.allowBack ? '<button class="btn" id="pv">→ السابق</button>' : ''}<span class="muted small" id="cnt" style="margin-inline:8px"></span><span class="spacer"></span><button class="btn btn-primary" id="nx"></button></div>`;
   const slot = el.querySelector('.qslot'), timer = el.querySelector('.timer'), nx = el.querySelector('#nx');
-  // رصد الخروج يعمل بصمت: لا يظهر للطالب، ويصل العدد للمدرب مع النتيجة
-  const warn = () => { if (preview) el.querySelector('#warn').innerHTML = s.leaves ? `<div class="notice small">(معاينة المدرب) مرات الخروج: ${s.leaves}</div>` : ''; };
+  // تحذير ظاهر بعد كل خروج، والتسليم التلقائي عند الخروج رقم MAX
+  const warn = () => {
+    const w = el.querySelector('#warn'); if (!w) return;
+    if (!s.leaves) { w.innerHTML = ''; return; }
+    w.innerHTML = `<div class="fb fb-bad" style="margin:8px 0">⚠️ خرجت من صفحة الاختبار، وتم تسجيل ذلك عند المدرب (مرة ${s.leaves}${MAX ? ' من ' + MAX : ''}).${MAX ? ` <b>عند الخروج رقم ${MAX} يُسلَّم اختبارك تلقائيًا.</b>` : ''}${preview ? ' (معاينة المدرب)' : ''}</div>`;
+  };
   const show = () => {
     const i = s.cur;
     renderQuestion(slot, s.qs[i], { mode: 'sim', number: i + 1, value: s.vals[i] ?? null, onChange: v => { s.vals[i] = v; persist(); } });
@@ -159,16 +168,20 @@ function exam(el, s, preview) {
   };
   el.querySelector('#pv')?.addEventListener('click', () => { if (s.cur > 0) { s.cur--; persist(); show(); } });
   const submit = auto => {
+    if (done) return; done = true;
     cleanup();
+    el.classList.remove('exam-away');
+    if (auto === 'leaves') s.autoReason = 'leaves';
     el.querySelector('.exam-wm')?.remove();
     const results = s.qs.map((q, i) => grade(q, s.vals[i]));
     const correct = results.filter(r => r.ok).length, total = s.qs.length;
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
-    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
-    if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
+    if (auto === 'leaves') toast('تم تسليم اختبارك تلقائيًا بسبب تكرار الخروج من الصفحة', 'error');
+    else if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
     render(el, []);
   };
   nx.addEventListener('click', async () => {
@@ -183,7 +196,10 @@ function exam(el, s, preview) {
   });
   const tick = () => { const left = (s.end - Date.now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
   timerId = setInterval(tick, 1000); tick();
-  if (Date.now() < s.end) { warn(); show(); }
+  if (Date.now() < s.end) {
+    if (MAX && s.leaves >= MAX) { submit('leaves'); return; } // رجع بعد إغلاق الصفحة وتجاوز الحد
+    warn(); show();
+  }
 }
 
 
@@ -234,7 +250,7 @@ function doneHTML(el, s) {
   const when = new Intl.DateTimeFormat('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(s.submitted));
   const pend = s.receipt && isPending(s.receipt);
   const msg = r.pct >= 90 ? 'أداء ممتاز، أحسنت!' : r.pct >= 75 ? 'أداء جيد جدًا.' : r.pct >= 60 ? 'أداء جيد، وتقدر تتحسن بالتدريب.' : 'راجع الدروس وتدرّب على أخطائك، وتقدر تتحسن.';
-  el.innerHTML = `
+  el.innerHTML = `${s.autoReason === 'leaves' ? '<div class="fb fb-bad" style="margin-bottom:10px">سُلّم اختبارك تلقائيًا بسبب تكرار الخروج من صفحة الاختبار.</div>' : ''}
     <div class="card done-card">
       <div class="done-check">✓</div>
       <h1 style="margin:6px 0 2px">تم تسليم الاختبار</h1>

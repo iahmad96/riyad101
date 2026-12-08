@@ -460,3 +460,6 @@ body.class-mode { padding-bottom: 0 !important; }
 .done-receipt div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
 .done-receipt div:last-child { border-bottom: 0; }
 .done-receipt span { color: var(--muted); }
+
+/* إخفاء الأسئلة أثناء الخروج من صفحة الاختبار (لا تظهر في شاشة التطبيقات المفتوحة) */
+.exam-away .qslot, .exam-away #warn { visibility: hidden; }

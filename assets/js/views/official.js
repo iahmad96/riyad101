@@ -18,8 +18,12 @@ export const winOf = sec => { const w = (X.windows || {})[sec]; return w && w[0]
 export const timeLabel = t => { const [h, m] = t.split(':').map(Number); const h12 = h % 12 || 12; return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
 export const winLabel = sec => { const w = winOf(sec); return w ? `من ${timeLabel(w[0])} إلى ${timeLabel(w[1])}` : ''; };
 export const dayLabel = d => { const dt = new Date(d + 'T12:00:00+03:00'); return `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][dt.getUTCMonth()]}`; };
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* */ } };
+// إعادة الاختبار لطلاب محددين بالاسم (يقرره المدرب)، بحفظ منفصل حتى لا تمنعها المحاولة الأولى
+const norm = t => String(t || '').replace(/[\u200e\u200f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+export const isRetake = () => !!X.retake && Date.now() < Date.parse(X.retake.until) && (X.retake.names[currentSection()] || []).map(norm).includes(norm(getName()));
+const key = () => (isRetake() ? KEY + ':retake' : KEY);
+const load = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
+const save = s => { try { localStorage.setItem(key(), JSON.stringify(s)); } catch { /* */ } };
 
 /** حالة الاختبار للطالب الحالي: none | soon | open | closed | done | active */
 export function officialStatus() {
@@ -29,6 +33,7 @@ export function officialStatus() {
   const s = load(), t = todayKSA();
   if (s?.submitted) return { st: 'done', day, s };
   if (s?.started) return { st: 'active', day, s };
+  if (isRetake()) return { st: 'open', day, retake: true };
   if (t < day) return { st: 'soon', day };
   if (t > day) return { st: 'closed', day };
   if ((X.hold || []).includes(sec)) return { st: 'soon', day, today: true, hold: true };
@@ -135,7 +140,7 @@ function exam(el, s, preview) {
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
-    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: isRetake() ? X.title + ' (إعادة)' : X.title, correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
     if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');
     render(el, []);

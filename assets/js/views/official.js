@@ -23,8 +23,23 @@ const norm = t => String(t || '').replace(/[\u200e\u200f]/g, '').replace(/[أإ�
 // مطابقة مرنة: تتجاهل الهمزات والمسافات وتكرار الياء، وتقبل تطابق الاسم الأول والأخير
 const loose = t => norm(t).replace(/يي/g, 'ي').replace(/\s+/g, '');
 const ends = t => { const w = norm(t).split(' '); return w.length > 1 ? loose(w[0]) + '|' + loose(w[w.length - 1]) : loose(t); };
+const RC = 'riyad101:official:retake-ok';
+const codeOk = () => { try { return !!X.retake?.codeHash && localStorage.getItem(RC) === X.retake.codeHash; } catch { return false; } };
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+// نموذج رمز الإعادة: يعطيه المدرب للطالب بنفسه
+const retakeForm = () => X.retake && Date.now() < Date.parse(X.retake.until) ? `<div class="card"><h3 style="margin-top:0">إعادة الاختبار</h3><p class="small muted">إذا أعطاك المدرب رمز إعادة، اكتبه هنا.</p><div class="row"><input id="rcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإعادة" style="flex:1"><button class="btn btn-primary" id="rgo">تأكيد</button></div></div>` : '';
+function bindRetake(el) {
+  el.querySelector('#rgo')?.addEventListener('click', async () => {
+    const v = el.querySelector('#rcode').value.trim().toLowerCase();
+    const h = await sha('riyad101:retake:' + v);
+    if (h !== X.retake.codeHash) { toast('الرمز غير صحيح', 'error'); return; }
+    try { localStorage.setItem(RC, h); } catch { /* */ }
+    toast('تم. تقدر تبدأ الإعادة الآن'); render(el, []);
+  });
+}
 export const isRetake = () => {
   if (!X.retake || Date.now() >= Date.parse(X.retake.until)) return false;
+  if (codeOk()) return true;
   const me = getName(), list = X.retake.names[currentSection()] || [];
   return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));
 };
@@ -66,8 +81,8 @@ export function render(el, _p, params = {}) {
   const head = `<div class="page-head"><h1>${icon('clock')} الاختبار الرسمي</h1><p class="muted">${esc(X.title)}</p></div>`;
   if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
   if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${S.today ? 'اليوم' : dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}</h2><p>الاختبار <b>في القاعة</b> خلال المحاضرة، من جوالك عبر المنصة. احضر وجوالك مشحون ومعك إنترنت. ${S.hold ? '<b>انتظر حتى يأذن المدرب، ثم حدّث الصفحة.</b>' : S.today ? 'يفتح الاختبار هنا في وقته.' : 'استعد من التدريبات ودفتر الأخطاء.'}</p></div>`; return cleanup; }
-  if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار يوم ${dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
-  if (S.st === 'done') { doneHTML(el, S.s); return cleanup; }
+  if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار يوم ${dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}. تواصل مع المدرب إن كان لديك عذر.</p></div>` + retakeForm(); bindRetake(el); return cleanup; }
+  if (S.st === 'done') { doneHTML(el, S.s); if (!isRetake()) { el.insertAdjacentHTML('beforeend', retakeForm()); bindRetake(el); } return cleanup; }
   if (S.st === 'active') { exam(el, S.s, false); return cleanup; }
 
   // صفحة التعليمات والتعهد

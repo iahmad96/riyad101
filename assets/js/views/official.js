@@ -31,6 +31,7 @@ export function officialStatus() {
   if (s?.started) return { st: 'active', day, s };
   if (t < day) return { st: 'soon', day };
   if (t > day) return { st: 'closed', day };
+  if ((X.hold || []).includes(sec)) return { st: 'soon', day, today: true, hold: true };
   const w = winOf(sec);
   if (w) { const n = nowHM(); if (n < w[0]) return { st: 'soon', day, today: true }; if (n >= w[1]) return { st: 'closed', day }; }
   return { st: 'open', day };
@@ -52,7 +53,7 @@ export function render(el, _p, params = {}) {
   const S = preview ? { st: 'open', day: X.days['25'] } : officialStatus();
   const head = `<div class="page-head"><h1>${icon('clock')} الاختبار الرسمي</h1><p class="muted">${esc(X.title)}</p></div>`;
   if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
-  if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${S.today ? 'اليوم' : dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}</h2><p>الاختبار <b>في القاعة</b> خلال المحاضرة، من جوالك عبر المنصة. احضر وجوالك مشحون ومعك إنترنت. ${S.today ? 'يفتح الاختبار هنا في وقته.' : 'استعد من التدريبات ودفتر الأخطاء.'}</p></div>`; return cleanup; }
+  if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${S.today ? 'اليوم' : dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}</h2><p>الاختبار <b>في القاعة</b> خلال المحاضرة، من جوالك عبر المنصة. احضر وجوالك مشحون ومعك إنترنت. ${S.hold ? '<b>انتظر حتى يأذن المدرب، ثم حدّث الصفحة.</b>' : S.today ? 'يفتح الاختبار هنا في وقته.' : 'استعد من التدريبات ودفتر الأخطاء.'}</p></div>`; return cleanup; }
   if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار يوم ${dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}. تواصل مع المدرب إن كان لديك عذر.</p></div>`; return cleanup; }
   if (S.st === 'done') { doneHTML(el, S.s); return cleanup; }
   if (S.st === 'active') { exam(el, S.s, false); return cleanup; }

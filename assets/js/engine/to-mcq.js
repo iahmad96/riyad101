@@ -30,17 +30,26 @@ function mutateOnce(md) {
 export function toMcq(q) {
   if (!q?.ans || q.ans.type === 'mcq') return q;
   const correct = answerMd(q.ans);
+  // لا نجعل الإجابة الصحيحة «الخيار المشترك» بين الخيارات: نولّد خيارًا خاطئًا (D) من الصحيحة،
+  // ثم نولّد بقية الخيارات الخاطئة من D نفسه؛ فيصير D هو الأقرب للجميع وليس الصحيح.
   const ds = new Set();
-  for (let k = 0; k < 60 && ds.size < 6; k++) {
-    let d = mutateOnce(correct);
-    if (d && Math.random() < 0.3) d = mutateOnce(d) || d; // أحيانًا تعديلان
+  let D = null;
+  for (let k = 0; k < 30 && !D; k++) { const d = mutateOnce(correct); if (d && d !== correct) D = d; }
+  if (D) {
+    ds.add(D);
+    for (let k = 0; k < 60 && ds.size < 3; k++) {
+      const d = mutateOnce(D);
+      if (d && d !== correct && d !== D) ds.add(d);
+    }
+  }
+  for (let k = 0; k < 40 && ds.size < 3; k++) { // احتياط
+    const d = mutateOnce(correct);
     if (d && d !== correct) ds.add(d);
   }
-  // احتياط: إجابات أسئلة أخرى من نفس المهارة
   for (let k = 0; k < 12 && ds.size < 3; k++) {
     try { const o = answerMd(makeQ(q.skill, q.level || 2).ans); if (o && o !== correct) ds.add(o); } catch { /* تجاهل */ }
   }
   if (ds.size < 2) return q; // لا يمكن تحويله بأمان
-  const ans = mcq('t:' + correct, [...ds].map(d => 't:' + d));
+  const ans = mcq('t:' + correct, [...ds].slice(0, 3).map(d => 't:' + d));
   return { ...q, ans, origType: q.ans.type };
 }

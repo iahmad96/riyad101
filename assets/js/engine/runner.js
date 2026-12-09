@@ -112,12 +112,12 @@ export function renderQuestion(el, q, opts = {}) {
       ${['mcq', 'matrix'].includes(q.ans.type) ? '' : `<div class="kbwrap" ${kbStartsOpen(q.ans.type) ? '' : 'hidden'}>${keyboardHTML(q.ans.type)}</div>`}
       <div class="qactions">
         ${sim ? '' : `<button type="button" class="btn btn-primary" data-act="check">تحقّق</button>`}
-        ${sim || !(q.hints?.length) ? '' : `<button type="button" class="btn" data-act="hint">تلميح <span class="hc">(${q.hints.length})</span></button>`}
+        ${(sim && !opts.oneHint) || !(q.hints?.length) ? '' : `<button type="button" class="btn" data-act="hint" ${sim && opts.hintUsed ? 'disabled' : ''}>تلميح <span class="hc">(${sim ? (opts.hintUsed ? 0 : 1) : q.hints.length})</span></button>`}
         ${sim ? '' : `<button type="button" class="btn" data-act="sol" disabled title="يظهر الحل بعد محاولتك">الحل التفصيلي</button>`}
         ${!sim && opts.onSimilar ? `<button type="button" class="btn btn-ghost" data-act="sim">سؤال مشابه ↻</button>` : ''}
         ${['mcq', 'matrix'].includes(q.ans.type) ? '' : `<button type="button" class="btn btn-ghost btn-icon" data-act="kb" aria-label="لوحة المفاتيح الرياضية" title="لوحة المفاتيح الرياضية">⌨</button>`}
       </div>
-      <div class="qhints" aria-live="polite"></div>
+      <div class="qhints" aria-live="polite">${sim && opts.oneHint && opts.hintUsed && q.hints?.length ? `<div class="hint"><b>تلميح:</b> ${md(q.hints[0])}</div>` : ''}</div>
       <div class="qfeedback" aria-live="polite"></div>
       <div class="qsolution" hidden></div>
     </article>`;
@@ -199,6 +199,14 @@ export function renderQuestion(el, q, opts = {}) {
   });
 
   function showHint(btn) {
+    if (sim) { // في الاختبار: تلميح واحد فقط لكل سؤال
+      if (!opts.oneHint || opts.hintUsed || !q.hints?.length) return;
+      opts.hintUsed = true;
+      card.querySelector('.qhints').insertAdjacentHTML('beforeend', `<div class="hint"><b>تلميح:</b> ${md(q.hints[0])}</div>`);
+      btn.querySelector('.hc').textContent = '(0)'; btn.disabled = true;
+      opts.onHint?.();
+      return;
+    }
     if (!q.hints || hintShown >= q.hints.length) return;
     const box = card.querySelector('.qhints');
     box.insertAdjacentHTML('beforeend', `<div class="hint"><b>تلميح ${hintShown + 1}:</b> ${md(q.hints[hintShown])}</div>`);

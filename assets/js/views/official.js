@@ -97,6 +97,7 @@ export function render(el, _p, params = {}) {
       <ul class="dots" style="line-height:2">
         <li><b>${X.count}</b> سؤالًا في <b>${X.minutes}</b> دقيقة، والوقت يبدأ عند الضغط على «ابدأ».</li>
         <li>${X.allMcq ? 'كل الأسئلة <b>اختيار من متعدد</b>. ' : ''}سؤال واحد في كل مرة، ${X.allowBack ? 'و<b>تقدر ترجع</b> للأسئلة السابقة وتعدّل إجاباتك قبل التسليم.' : '<b>ولا يمكن الرجوع</b> للسؤال السابق.'}</li>
+        ${X.oneHint ? '<li>لك <b>تلميح واحد في كل سؤال</b> (زر «تلميح» تحت السؤال).</li>' : ''}
         <li><b>محاولة واحدة فقط.</b> إغلاق الصفحة لا يوقف الوقت، وعند العودة تكمل من حيث توقفت.</li>
         ${X.maxLeaves ? `<li style="color:var(--bad)"><b>الخروج من صفحة الاختبار يُسجَّل</b> (تبديل التطبيق، فتح إشعار أو اتصال، سحب مركز الإشعارات، الضغط على زر القفل). <b>عند الخروج رقم ${X.maxLeaves} يُسلَّم اختبارك تلقائيًا.</b> نوم الشاشة وحده لا يُحتسب خروجًا. قبل أن تبدأ: فعّل «عدم الإزعاج».</li>` : ''}
         <li>لا توجد تلميحات ولا حلول أثناء الاختبار.</li>
@@ -187,7 +188,8 @@ function exam(el, s, preview) {
   };
   const show = () => {
     const i = s.cur;
-    renderQuestion(slot, s.qs[i], { mode: 'sim', number: i + 1, value: s.vals[i] ?? null, onChange: v => { s.vals[i] = v; persist(); } });
+    renderQuestion(slot, s.qs[i], { mode: 'sim', number: i + 1, value: s.vals[i] ?? null, onChange: v => { s.vals[i] = v; persist(); },
+      oneHint: !!X.oneHint, hintUsed: !!(s.hintsUsed || {})[i], onHint: () => { s.hintsUsed = { ...(s.hintsUsed || {}), [i]: 1 }; persist(); } });
     el.querySelector('#cnt').textContent = `السؤال ${i + 1} من ${s.qs.length}`;
     el.querySelector('#prog').style.width = `${(i / s.qs.length) * 100}%`;
     nx.textContent = i < s.qs.length - 1 ? 'التالي ←' : 'تسليم الاختبار';
@@ -205,7 +207,7 @@ function exam(el, s, preview) {
     s.submitted = Date.now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
-    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : '') + (X.oneHint ? ` · تلميحات: ${Object.keys(s.hintsUsed || {}).length}` : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
     if (auto === 'leaves') toast('تم تسليم اختبارك تلقائيًا بسبب تكرار الخروج من الصفحة', 'error');
     else if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');

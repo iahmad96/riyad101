@@ -42,5 +42,5 @@ export function toMcq(q) {
   }
   if (ds.size < 2) return q; // لا يمكن تحويله بأمان
   const ans = mcq('t:' + correct, [...ds].map(d => 't:' + d));
-  return { ...q, ans, hints: [], origType: q.ans.type };
+  return { ...q, ans, origType: q.ans.type };
 }

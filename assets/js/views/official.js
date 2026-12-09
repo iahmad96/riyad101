@@ -28,7 +28,7 @@ const RC = 'riyad101:official:retake-ok';
 const codeOk = () => { try { return !!X.retake?.codeHash && localStorage.getItem(RC) === X.retake.codeHash; } catch { return false; } };
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // نموذج رمز الإعادة: يعطيه المدرب للطالب بنفسه
-const retakeForm = () => X.retake && Date.now() < Date.parse(X.retake.until) ? `<div class="card"><h3 style="margin-top:0">إعادة الاختبار</h3><p class="small muted">إذا أعطاك المدرب رمز إعادة، اكتبه هنا.</p><div class="row"><input id="rcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإعادة" style="flex:1"><button class="btn btn-primary" id="rgo">تأكيد</button></div></div>` : '';
+const retakeForm = () => X.retake?.codeHash && Date.now() < Date.parse(X.retake.until) ? `<div class="card"><h3 style="margin-top:0">إعادة الاختبار</h3><p class="small muted">إذا أعطاك المدرب رمز إعادة، اكتبه هنا.</p><div class="row"><input id="rcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإعادة" style="flex:1"><button class="btn btn-primary" id="rgo">تأكيد</button></div></div>` : '';
 function bindRetake(el) {
   el.querySelector('#rgo')?.addEventListener('click', async () => {
     const v = el.querySelector('#rcode').value.trim().toLowerCase();

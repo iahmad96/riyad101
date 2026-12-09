@@ -33,6 +33,16 @@ function saved() {
   try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
 }
 
+// كلمة سر الشعبة تُحفظ على جهاز الطالب لفتح درجاته (درجات كل شعبة مشفّرة بكلمتها)
+const GK = 'riyad101:grades-pw';
+export const gradesPw = () => { try { const v = JSON.parse(localStorage.getItem(GK) || 'null'); return v && v.s === currentSection() ? v.p : ''; } catch { return ''; } };
+export async function setGradesPw(sec, pw) {
+  pw = String(pw).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (!SECTIONS[sec] || SECTIONS[sec] !== await sha(`riyad101:${sec}:${pw}`)) return false;
+  try { localStorage.setItem(GK, JSON.stringify({ s: sec, p: pw })); } catch { /* */ }
+  return true;
+}
+
 export function currentSection() { return saved()?.section || null; }
 export const isTrainer = () => currentSection() === 'trainer';
 
@@ -104,7 +114,7 @@ export async function gate() {
       const h = await sha(`riyad101:${sec}:${pw}`);
       if (SECTIONS[sec] && SECTIONS[sec] === h) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
-        if (sec !== 'trainer') localStorage.setItem(NAME, cleanName(nm));
+        if (sec !== 'trainer') { localStorage.setItem(NAME, cleanName(nm)); try { localStorage.setItem(GK, JSON.stringify({ s: sec, p: pw })); } catch { /* */ } }
         import('./stats.js').then(m => m.statEvent(`login-section-${sec}`, `تسجيل دخول جديد — شعبة ${sec}`)).catch(() => {});
         box.remove();
         hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });

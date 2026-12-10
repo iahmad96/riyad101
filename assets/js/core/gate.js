@@ -118,8 +118,8 @@ export async function gate() {
       const pw = box.querySelector('#gPw').value.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
       const h = await sha(`riyad101:${sec}:${pw}`);
       if (SECTIONS[sec] && SECTIONS[sec] === h) {
-        localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
         if (sec === 'guest' && Date.now() > GUEST_UNTIL.getTime()) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">انتهت صلاحية دخول الزائر.</div>'; return; }
+        localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
         if (!['trainer', 'guest'].includes(sec)) { localStorage.setItem(NAME, cleanName(nm)); try { localStorage.setItem(GK, JSON.stringify({ s: sec, p: pw })); } catch { /* */ } }
         import('./stats.js').then(m => m.statEvent(`login-section-${sec}`, `تسجيل دخول جديد — شعبة ${sec}`)).catch(() => {});
         box.remove();

@@ -66,8 +66,8 @@ async function route() {
   const parts = pathPart.split('/').filter(Boolean);
   const sec = parts[0] || '';
   const view = ROUTES[sec];
-  if (TRAINER_ONLY.includes(view) && !isTrainer()) { location.hash = '#/'; return; }
-  if (isGuest() && GUEST_HIDE.includes(view)) { location.hash = '#/'; return; } // أقسام المدرب للمدرب فقط
+  if (TRAINER_ONLY.includes(view) && !isTrainer()) { location.hash = '#/'; return; } // أقسام المدرب للمدرب فقط
+  if (isGuest() && GUEST_HIDE.includes(view)) { location.hash = '#/'; return; } // الزائر لا يرى الاختبار الرسمي ولا الدرجات ولا المجموعات
   const main = $('#main');
   if (typeof cleanup === 'function') { try { cleanup(); } catch { /* */ } }
   cleanup = null;

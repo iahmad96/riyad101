@@ -1,4 +1,4 @@
-import { currentSection, isTrainer } from '../core/gate.js';
+import { currentSection, isTrainer, isGuest } from '../core/gate.js';
 import { COURSE, overall, unitProgress, nextLesson, weakSkills, store, esc, md, icon, pctBar, skillLink, lessonById } from './_shared.js';
 import { getConfig, sectionHidden } from '../core/config.js';
 import { today, fmtDate } from '../core/util.js';
@@ -46,7 +46,7 @@ export function render(el) {
 
     ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b>${isTrainer() && a.sections?.length ? `<span class="muted small">(يظهر لشعبة ${a.sections.join('، ')})</span>` : ''}<span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
 
-    ${T ? '' : '<div id="homeOfficial"></div><div id="homeGroups"></div>'}
+    ${T || isGuest() ? '' : '<div id="homeOfficial"></div><div id="homeGroups"></div>'}
 
     <form class="only-mobile card" id="homeSearch" role="search" style="padding:10px">
       <div class="row"><input class="input" style="flex:1" type="search" placeholder="ابحث عن درس أو قانون أو مفهوم…" aria-label="بحث"><button class="btn btn-primary">بحث</button></div>

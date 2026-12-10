@@ -10,6 +10,7 @@ const SECTIONS = {
   "28": "11bf97c9da22690ff851d0d98aa8f411171052580b52175af7e39208901a53dc",
   "29": "568a237777a2e1c8d0c161351402248a9eaf42b08f79474e070096b09a4c6eca",
   "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be",
+  "guest": "2a4a1fb4e8cdce31140a4484c7c4f5377e0d104fe7fc6c36eb1729284bad8621",
   "trainer": "929e3f5008ba2f096e6e8d9bdabcecd722dfc20906815e12067292da9efc10f5"
 };
 
@@ -45,6 +46,9 @@ export async function setGradesPw(sec, pw) {
 
 export function currentSection() { return saved()?.section || null; }
 export const isTrainer = () => currentSection() === 'trainer';
+// زائر (زميل يستعرض المنصة): لا يرى بيانات الطلاب، ولا تُرسل محاولاته، ولا يدخل الاختبار الرسمي
+export const isGuest = () => currentSection() === 'guest';
+export const GUEST_UNTIL = new Date('2026-12-31T23:59:59+03:00');
 
 const shell = inner => `<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
   <div class="card" style="max-width:420px;width:100%;text-align:center">
@@ -62,8 +66,9 @@ export async function gate() {
     return false;
   }
   const s = saved();
+  if (s?.section === 'guest' && Date.now() > GUEST_UNTIL.getTime()) { try { localStorage.removeItem(KEY); } catch {} return gate(); }
   if (s && (SECTIONS[s.section] === s.hash || (OPEN_SECTIONS && s.hash === OPEN_MARK && s.section !== 'trainer' && SECTIONS[s.section]))) {
-    if (s.section === 'trainer' || getName()) return true;
+    if (s.section === 'trainer' || s.section === 'guest' || getName()) return true;
     return askNameOnly(page); // طالب داخل من قبل ولم يكتب اسمه
   }
 
@@ -76,7 +81,7 @@ export async function gate() {
       <label class="small"><b>الشعبة</b> <span class="muted">(أو «المدرب»)</span></label>
       <select id="gSec" class="ans-in" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit" required>
         <option value="">اختر شعبتك</option>
-        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : 'شعبة ' + k}</option>`).join('')}
+        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : k === 'guest' ? 'زائر (استعراض)' : 'شعبة ' + k}</option>`).join('')}
       </select>
       <div id="gNameWrap">
         <label class="small"><b>الاسم الثلاثي</b></label>
@@ -93,7 +98,7 @@ export async function gate() {
   page.appendChild(box);
   const secSel = box.querySelector('#gSec'), nameWrap = box.querySelector('#gNameWrap');
   const pwWrap = box.querySelector('#gPwWrap');
-  const syncName = () => { nameWrap.hidden = secSel.value === 'trainer'; pwWrap.hidden = OPEN_SECTIONS && secSel.value !== 'trainer'; };
+  const syncName = () => { nameWrap.hidden = ['trainer', 'guest'].includes(secSel.value); pwWrap.hidden = OPEN_SECTIONS && secSel.value !== 'trainer'; };
   secSel.addEventListener('change', syncName); syncName();
 
   return new Promise(resolve => {
@@ -101,9 +106,9 @@ export async function gate() {
       e.preventDefault();
       const sec = box.querySelector('#gSec').value;
       const nm = box.querySelector('#gName').value;
-      if (sec !== 'trainer' && !validName(nm)) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اكتب اسمك الثنائي أو الثلاثي.</div>'; return; }
+      if (!['trainer', 'guest'].includes(sec) && !validName(nm)) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اكتب اسمك الثنائي أو الثلاثي.</div>'; return; }
       if (!sec) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اختر شعبتك.</div>'; return; }
-      if (OPEN_SECTIONS && sec !== 'trainer' && SECTIONS[sec]) {
+      if (OPEN_SECTIONS && !['trainer', 'guest'].includes(sec) && SECTIONS[sec]) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: OPEN_MARK, at: Date.now() }));
         localStorage.setItem(NAME, cleanName(nm));
         box.remove();
@@ -114,7 +119,8 @@ export async function gate() {
       const h = await sha(`riyad101:${sec}:${pw}`);
       if (SECTIONS[sec] && SECTIONS[sec] === h) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: h, at: Date.now() }));
-        if (sec !== 'trainer') { localStorage.setItem(NAME, cleanName(nm)); try { localStorage.setItem(GK, JSON.stringify({ s: sec, p: pw })); } catch { /* */ } }
+        if (sec === 'guest' && Date.now() > GUEST_UNTIL.getTime()) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">انتهت صلاحية دخول الزائر.</div>'; return; }
+        if (!['trainer', 'guest'].includes(sec)) { localStorage.setItem(NAME, cleanName(nm)); try { localStorage.setItem(GK, JSON.stringify({ s: sec, p: pw })); } catch { /* */ } }
         import('./stats.js').then(m => m.statEvent(`login-section-${sec}`, `تسجيل دخول جديد — شعبة ${sec}`)).catch(() => {});
         box.remove();
         hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });

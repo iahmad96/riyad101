@@ -1,7 +1,7 @@
 // محاولات الطلاب: اسم الطالب قبل التدريب، وإرسال النتيجة لجدول المدرب (Google Sheet)
 // إن لم يكن الرابط مضبوطًا أو انقطع الإنترنت: تُحفظ المحاولة في الجهاز وتُرسل لاحقًا تلقائيًا.
 import { ATTEMPTS_URL } from '../../../content/attempts-config.js';
-import { currentSection, isTrainer } from './gate.js';
+import { currentSection, isTrainer, isGuest } from './gate.js';
 import { esc, uid, toast } from './util.js';
 
 const NAME = 'riyad101:student-name';
@@ -13,7 +13,7 @@ export const setName = v => { try { localStorage.setItem(NAME, v.trim().replace(
 
 /** يطلب اسم الطالب داخل العنصر قبل بدء التدريب (مرة واحدة على الجهاز) */
 export function needName(el, go) {
-  if (isTrainer() || getName()) return go();
+  if (isTrainer() || isGuest() || getName()) return go();
   el.innerHTML = `<form class="card" id="nameForm" style="max-width:520px">
     <h2>اكتب اسمك قبل البدء</h2>
     <p class="muted small">يظهر اسمك ونتيجتك لمدرب المقرر فقط، لمتابعة تدريبك. تكتبه مرة واحدة على هذا الجهاز.</p>
@@ -36,7 +36,7 @@ const writeQ = q => { try { localStorage.setItem(QUEUE, JSON.stringify(q.slice(-
 export const isPending = id => readQ().some(x => x.id === id);
 
 export function recordAttempt({ kind, topic, correct, total, secs, leaves = '', away = '' }) {
-  if (isTrainer()) return;
+  if (isTrainer() || isGuest()) return;
   const a = { id: uid(), at: Date.now(), sec: currentSection() || '', name: getName() || 'بدون اسم', kind, topic: String(topic || '').slice(0, 120), correct, total, pct: total ? Math.round(correct / total * 100) : 0, secs: Math.round(secs || 0), leaves, away };
   writeQ([...readQ(), a]);
   flush();

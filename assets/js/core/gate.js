@@ -48,7 +48,7 @@ export function currentSection() { return saved()?.section || null; }
 export const isTrainer = () => currentSection() === 'trainer';
 // زائر (زميل يستعرض المنصة): لا يرى بيانات الطلاب، ولا تُرسل محاولاته، ولا يدخل الاختبار الرسمي
 export const isGuest = () => currentSection() === 'guest';
-export const GUEST_UNTIL = new Date('2026-12-31T23:59:59+03:00');
+export const GUEST_UNTIL = new Date('2026-12-17T23:59:59+03:00');
 
 const shell = inner => `<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
   <div class="card" style="max-width:420px;width:100%;text-align:center">

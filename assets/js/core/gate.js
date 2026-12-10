@@ -66,7 +66,7 @@ export async function gate() {
     return false;
   }
   const s = saved();
-  if (s?.section === 'guest' && Date.now() > GUEST_UNTIL.getTime()) { try { localStorage.removeItem(KEY); } catch {} return gate(); }
+  if (s?.section === 'guest' && (Date.now() > GUEST_UNTIL.getTime() || !SECTIONS.guest)) { try { localStorage.removeItem(KEY); } catch {} return gate(); }
   if (s && (SECTIONS[s.section] === s.hash || (OPEN_SECTIONS && s.hash === OPEN_MARK && s.section !== 'trainer' && SECTIONS[s.section]))) {
     if (s.section === 'trainer' || s.section === 'guest' || getName()) return true;
     return askNameOnly(page); // طالب داخل من قبل ولم يكتب اسمه
@@ -81,7 +81,7 @@ export async function gate() {
       <label class="small"><b>الشعبة</b> <span class="muted">(أو «المدرب»)</span></label>
       <select id="gSec" class="ans-in" style="width:100%;margin:4px 0 12px;padding:10px;font:inherit" required>
         <option value="">اختر شعبتك</option>
-        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : k === 'guest' ? 'زائر (استعراض)' : 'شعبة ' + k}</option>`).join('')}
+        ${Object.keys(SECTIONS).map(k => `<option value="${k}" ${s?.section === k ? 'selected' : ''}>${k === 'trainer' ? 'المدرب' : k === 'guest' ? 'زائر (استعراض بدون كلمة مرور)' : 'شعبة ' + k}</option>`).join('')}
       </select>
       <div id="gNameWrap">
         <label class="small"><b>الاسم الثلاثي</b></label>
@@ -98,7 +98,7 @@ export async function gate() {
   page.appendChild(box);
   const secSel = box.querySelector('#gSec'), nameWrap = box.querySelector('#gNameWrap');
   const pwWrap = box.querySelector('#gPwWrap');
-  const syncName = () => { nameWrap.hidden = ['trainer', 'guest'].includes(secSel.value); pwWrap.hidden = OPEN_SECTIONS && secSel.value !== 'trainer'; };
+  const syncName = () => { nameWrap.hidden = ['trainer', 'guest'].includes(secSel.value); pwWrap.hidden = secSel.value === 'guest' || (OPEN_SECTIONS && secSel.value !== 'trainer'); };
   secSel.addEventListener('change', syncName); syncName();
 
   return new Promise(resolve => {
@@ -108,6 +108,13 @@ export async function gate() {
       const nm = box.querySelector('#gName').value;
       if (!['trainer', 'guest'].includes(sec) && !validName(nm)) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اكتب اسمك الثنائي أو الثلاثي.</div>'; return; }
       if (!sec) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">اختر شعبتك.</div>'; return; }
+      if (sec === 'guest') { // الزائر يدخل بدون كلمة مرور (لا يرى بيانات الطلاب)
+        if (Date.now() > GUEST_UNTIL.getTime()) { box.querySelector('#gMsg').innerHTML = '<div class="fb fb-warn" style="margin-bottom:10px">انتهت صلاحية دخول الزائر.</div>'; return; }
+        localStorage.setItem(KEY, JSON.stringify({ section: 'guest', hash: SECTIONS.guest, at: Date.now() }));
+        box.remove();
+        hidden.forEach(c => { c.hidden = c.dataset.gateHidden === '1'; delete c.dataset.gateHidden; });
+        resolve(true); return;
+      }
       if (OPEN_SECTIONS && !['trainer', 'guest'].includes(sec) && SECTIONS[sec]) {
         localStorage.setItem(KEY, JSON.stringify({ section: sec, hash: OPEN_MARK, at: Date.now() }));
         localStorage.setItem(NAME, cleanName(nm));

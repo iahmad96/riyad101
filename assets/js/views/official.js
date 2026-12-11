@@ -7,12 +7,14 @@ import { currentSection, isTrainer } from '../core/gate.js';
 import { answerMd } from '../core/checker.js';
 import { toMcq } from '../engine/to-mcq.js';
 import { recordAttempt, getName, isPending, flush } from '../core/attempts.js';
+import { syncClock, clockFresh, serverNow, now } from '../core/clock.js';
 import { OFFICIAL as X } from '../../../content/official.js';
 
 const KEY = `riyad101:official:${X.id}`;
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-export const todayKSA = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
-export const nowHM = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+// التاريخ والوقت بتوقيت السعودية للحظة ms (من وقت الخادم عند فتح الاختبار، لا من ساعة الجوال)
+export const todayKSA = (ms = now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date(ms));
+export const nowHM = (ms = now()) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 const pad = t => (t.length === 4 ? '0' + t : t);
 export const resitOf = sec => (X.resit || {})[sec] || null;
 export const winOf = sec => { const w = resitOf(sec)?.window || (X.windows || {})[sec]; return w && w[0] && w[1] ? [pad(w[0]), pad(w[1])] : null; };
@@ -28,7 +30,7 @@ const RC = 'riyad101:official:retake-ok';
 const codeOk = () => { try { return !!X.retake?.codeHash && localStorage.getItem(RC) === X.retake.codeHash; } catch { return false; } };
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 // نموذج رمز الإعادة: يعطيه المدرب للطالب بنفسه
-const retakeForm = () => X.retake?.codeHash && Date.now() < Date.parse(X.retake.until) ? `<div class="card"><h3 style="margin-top:0">إعادة الاختبار</h3><p class="small muted">إذا أعطاك المدرب رمز إعادة، اكتبه هنا.</p><div class="row"><input id="rcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإعادة" style="flex:1"><button class="btn btn-primary" id="rgo">تأكيد</button></div></div>` : '';
+const retakeForm = () => X.retake?.codeHash && now() < Date.parse(X.retake.until) ? `<div class="card"><h3 style="margin-top:0">إعادة الاختبار</h3><p class="small muted">إذا أعطاك المدرب رمز إعادة، اكتبه هنا.</p><div class="row"><input id="rcode" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="رمز الإعادة" style="flex:1"><button class="btn btn-primary" id="rgo">تأكيد</button></div></div>` : '';
 function bindRetake(el) {
   el.querySelector('#rgo')?.addEventListener('click', async () => {
     const v = el.querySelector('#rcode').value.trim().toLowerCase();
@@ -42,7 +44,7 @@ export const isRetake = () => {
   if (!X.retake) return false;
   // من بدأ الإعادة قبل الإغلاق يكملها ويسلّمها حتى لو انتهى وقت الإعادة (لا تضيع محاولته)
   try { if (JSON.parse(localStorage.getItem(KEY + ':retake') || 'null')?.started) return true; } catch { /* */ }
-  if (Date.now() >= Date.parse(X.retake.until)) return false;
+  if (now() >= Date.parse(X.retake.until)) return false;
   if (codeOk()) return true;
   const me = getName(), list = X.retake.names[currentSection()] || [];
   return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));
@@ -56,15 +58,19 @@ export function officialStatus() {
   if (!X.ACTIVE) return { st: 'none' };
   const sec = currentSection(), day = resitOf(sec)?.day || X.days[sec];
   if (!day) return { st: 'none' };
-  const s = load(), t = todayKSA();
+  const s = load();
   if (s?.submitted) return { st: 'done', day, s };
   if (s?.started) return { st: 'active', day, s };
+  // فتح الاختبار يعتمد على وقت الخادم فقط: تغيير ساعة الجوال لا يفتحه قبل موعده
+  const ms = clockFresh() ? serverNow() : null;
+  if (ms == null) return { st: 'noclock', day };
   if (!resitOf(sec) && isRetake()) return { st: 'open', day, retake: true };
+  const t = todayKSA(ms);
   if (t < day) return { st: 'soon', day };
   if (t > day) return { st: 'closed', day };
   if ((X.hold || []).includes(sec)) return { st: 'soon', day, today: true, hold: true };
   const w = winOf(sec);
-  if (w) { const n = nowHM(); if (n < w[0]) return { st: 'soon', day, today: true }; if (n >= w[1]) return { st: 'closed', day }; }
+  if (w) { const n = nowHM(ms); if (n < w[0]) return { st: 'soon', day, today: true }; if (n >= w[1]) return { st: 'closed', day }; }
   return { st: 'open', day };
 }
 
@@ -78,11 +84,28 @@ function buildExam() {
 let timerId = null, unbind = null;
 function cleanup() { clearInterval(timerId); timerId = null; unbind?.(); unbind = null; }
 
-export function render(el, _p, params = {}) {
+/** حالة الاختبار بعد قياس الوقت من الخادم (للصفحة الرئيسية) */
+export async function officialStatusSynced() { await syncClock(); return officialStatus(); }
+
+export async function render(el, _p, params = {}) {
+  cleanup();
+  if (!isTrainer() && !clockFresh()) {
+    el.innerHTML = '<div class="card"><p class="muted">جارٍ التحقق من وقت الاختبار…</p></div>';
+    await syncClock();
+  }
+  return draw(el, _p, params);
+}
+
+function draw(el, _p, params = {}) {
   cleanup();
   const preview = isTrainer();
   const S = preview ? { st: 'open', day: X.days['25'] } : officialStatus();
   const head = `<div class="page-head"><h1>${icon('clock')} الاختبار الرسمي</h1><p class="muted">${esc(X.title)}</p></div>`;
+  if (S.st === 'noclock') {
+    el.innerHTML = head + '<div class="card"><h2>تعذّر التحقق من وقت الاختبار</h2><p>تأكد أنك متصل بالإنترنت (باقة أو شبكة)، ثم اضغط «حاول مرة أخرى».</p><button class="btn btn-primary" id="clockRetry">حاول مرة أخرى</button></div>';
+    el.querySelector('#clockRetry').addEventListener('click', async () => { await syncClock({ force: true }); draw(el, []); });
+    return cleanup;
+  }
   if (S.st === 'none') { el.innerHTML = head + '<div class="card"><p class="muted">لا يوجد اختبار رسمي حاليًا.</p></div>'; return cleanup; }
   if (S.st === 'soon') { el.innerHTML = head + `<div class="card"><h2>موعد اختبارك: ${S.today ? 'اليوم' : dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}</h2><p>الاختبار <b>في القاعة</b> خلال المحاضرة، من جوالك عبر المنصة. احضر وجوالك مشحون ومعك إنترنت. ${S.hold ? '<b>انتظر حتى يأذن المدرب، ثم حدّث الصفحة.</b>' : S.today ? 'يفتح الاختبار هنا في وقته.' : 'استعد من التدريبات ودفتر الأخطاء.'}</p></div>`; return cleanup; }
   if (S.st === 'closed') { el.innerHTML = head + `<div class="card"><h2>انتهى موعد الاختبار</h2><p>كان الاختبار يوم ${dayLabel(S.day)}${winOf(currentSection()) ? ' ' + winLabel(currentSection()) : ''}. تواصل مع المدرب إن كان لديك عذر.</p></div>` + retakeForm(); bindRetake(el); return cleanup; }
@@ -112,7 +135,13 @@ export function render(el, _p, params = {}) {
   pl.addEventListener('change', () => { go.disabled = !pl.checked; });
   go.addEventListener('click', async () => {
     if (!(await ask(`سيبدأ الاختبار الآن ومدته ${X.minutes} دقيقة. هل أنت مستعد؟`, { ok: 'ابدأ' }))) return;
-    const s = { started: Date.now(), end: Date.now() + X.minutes * 60000, qs: buildExam(), vals: [], cur: 0, leaves: 0, awayMs: 0, pledge: true };
+    if (!preview) {
+      // تحقق أخير من وقت الخادم لحظة البدء
+      if (!(await syncClock({ force: true }))) { toast('تعذّر التحقق من الوقت. تأكد من الإنترنت ثم حاول مرة أخرى.', 'error'); return; }
+      if (officialStatus().st !== 'open') { draw(el, []); return; }
+    }
+    const t0 = now();
+    const s = { started: t0, end: t0 + X.minutes * 60000, qs: buildExam(), vals: [], cur: 0, leaves: 0, awayMs: 0, pledge: true };
     if (!preview) save(s);
     exam(el, s, preview);
   });
@@ -204,7 +233,7 @@ function exam(el, s, preview) {
     el.querySelector('.exam-wm')?.remove();
     const results = s.qs.map((q, i) => grade(q, s.vals[i]));
     const correct = results.filter(r => r.ok).length, total = s.qs.length;
-    s.submitted = Date.now();
+    s.submitted = now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
     s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : '') + (X.oneHint ? ` · تلميحات: ${Object.keys(s.hintsUsed || {}).length}` : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
@@ -223,9 +252,10 @@ function exam(el, s, preview) {
       if (await ask(`${left ? `باقي ${left} سؤال بدون إجابة. ` : ''}تسليم الاختبار الآن؟ لا يمكن التعديل بعد التسليم.`, { ok: 'تسليم' })) submit(false);
     }
   });
-  const tick = () => { const left = (s.end - Date.now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
+  // المؤقت بوقت الخادم: إرجاع ساعة الجوال لا يزيد وقت الاختبار (ويُعاد القياس كل دقيقة)
+  const tick = () => { if (!preview && !clockFresh()) syncClock(); const left = (s.end - now()) / 1000; timer.textContent = fmtTime(Math.max(0, left)); timer.classList.toggle('low', left < 60); if (left <= 0) submit(true); };
   timerId = setInterval(tick, 1000); tick();
-  if (Date.now() < s.end) {
+  if (now() < s.end) {
     if (MAX && s.leaves >= MAX) { submit('leaves'); return; } // رجع بعد إغلاق الصفحة وتجاوز الحد
     warn(); show();
   }
@@ -298,7 +328,7 @@ function doneHTML(el, s) {
       <p class="muted small">لا يمكن إعادة الاختبار. يمكنك تصوير هذه الصفحة كإثبات للتسليم.</p>
       <a class="btn" href="#/">العودة للرئيسية</a>
     </div>
-    ${s.qs ? (Date.now() >= reviewOpenAt()
+    ${s.qs ? (now() >= reviewOpenAt()
       ? '<div class="card" id="rev"></div>'
       : `<div class="card"><h2>مراجعة أخطائك</h2><p class="muted">تقدر تراجع أسئلتك وإجاباتك والحلول بعد انتهاء اختبار كل الشعب: <b>${fmtWhen(reviewOpenAt())}</b>. لا تمسح بيانات المتصفح حتى تحتفظ بها.</p></div>`) : ''}`;
   const rv = el.querySelector('#rev');

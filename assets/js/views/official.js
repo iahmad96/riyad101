@@ -43,13 +43,14 @@ function bindRetake(el) {
 export const isRetake = () => {
   if (!X.retake) return false;
   // من بدأ الإعادة قبل الإغلاق يكملها ويسلّمها حتى لو انتهى وقت الإعادة (لا تضيع محاولته)
-  try { if (JSON.parse(localStorage.getItem(KEY + ':retake') || 'null')?.started) return true; } catch { /* */ }
+  try { if (JSON.parse(localStorage.getItem(KEY + (resitOf(currentSection()) ? ':resit2' : ':retake')) || 'null')?.started) return true; } catch { /* */ }
   if (now() >= Date.parse(X.retake.until)) return false;
   if (codeOk()) return true;
   const me = getName(), list = X.retake.names[currentSection()] || [];
   return list.some(n => loose(n) === loose(me)) || list.some(n => ends(n) === ends(me));
 };
-const key = () => (resitOf(currentSection()) ? KEY + ':resit' : isRetake() ? KEY + ':retake' : KEY);
+// في يوم إعادة الشعبة: من أُعيد له (إعادة ثانية) يأخذ مفتاحًا جديدًا فيبدأ محاولة جديدة
+const key = () => (resitOf(currentSection()) ? KEY + (isRetake() ? ':resit2' : ':resit') : isRetake() ? KEY + ':retake' : KEY);
 const load = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
 const save = s => { try { localStorage.setItem(key(), JSON.stringify(s)); } catch { /* */ } };
 
@@ -236,7 +237,7 @@ function exam(el, s, preview) {
     s.submitted = now();
     s.result = { correct, total, pct: Math.round(correct / total * 100) };
     if (preview) { previewReview(el, s, results, correct, total); return; }
-    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + ' (إعادة الشعبة)' : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : '') + (X.oneHint ? ` · تلميحات: ${Object.keys(s.hintsUsed || {}).length}` : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
+    s.receipt = recordAttempt({ kind: 'الاختبار الرسمي', topic: (resitOf(currentSection()) ? X.title + (isRetake() ? ' (إعادة الشعبة · إعادة ثانية)' : ' (إعادة الشعبة)') : isRetake() ? X.title + ' (إعادة)' : X.title) + (auto === 'leaves' ? ' · سُلّم تلقائيًا بسبب الخروج' : '') + (X.oneHint ? ` · تلميحات: ${Object.keys(s.hintsUsed || {}).length}` : ''), correct, total, secs: (s.submitted - s.started) / 1000, leaves: s.leaves, away: Math.round(s.awayMs / 1000) });
     save(s); // نحتفظ بالأسئلة والإجابات في جهاز الطالب لمراجعتها بعد انتهاء اختبار كل الشعب
     if (auto === 'leaves') toast('تم تسليم اختبارك تلقائيًا بسبب تكرار الخروج من الصفحة', 'error');
     else if (auto) toast('انتهى الوقت وتم تسليم الاختبار تلقائيًا');

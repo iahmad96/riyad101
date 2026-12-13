@@ -10,10 +10,10 @@ import { flush as flushAttempts } from './core/attempts.js';
 
 // الأقسام: [المعرف, العنوان, الأيقونة, وحدة العرض, قابل للإخفاء]
 // أقسام شخصية للطالب (تقدمه وأخطاؤه وخطته) لا تظهر للمدرب
-export const STUDENT_ONLY = ['mistakes', 'plan', 'progress', 'grades'];
+export const STUDENT_ONLY = ['mistakes', 'plan', 'progress', 'grades', 'contact'];
 // أقسام للمدرب فقط
 export const TRAINER_ONLY = ['admin', 'class', 'attempts'];
-export const GUEST_HIDE = ['official', 'grades', 'groups'];
+export const GUEST_HIDE = ['official', 'grades', 'groups', 'contact'];
 export const SECTIONS = [
   ['home', 'الرئيسية', 'home', 'home'],
   ['lessons', 'الدروس', 'book', 'lessons'],
@@ -29,6 +29,7 @@ export const SECTIONS = [
   ['class', 'وضع العرض في القاعة', 'screen', 'class'],
   ['attempts', 'محاولات الطلاب', 'doc', 'attempts'],
   ['grades', 'درجاتي', 'star', 'grades'],
+  ['contact', 'تواصل مع المدرب', 'send', 'contact'],
   ['progress', 'تقدمي', 'chart', 'progress'],
   ['enrich', 'إثراء: قصة الرياضيات', 'star', 'enrich', true],
   ['admin', 'لوحة المدرب', 'shield', 'admin']
@@ -36,7 +37,7 @@ export const SECTIONS = [
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts', official: 'official', grades: 'grades'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts', official: 'official', grades: 'grades', contact: 'contact'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 

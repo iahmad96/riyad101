@@ -29,6 +29,7 @@ function sheet_(name) {
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  if (d.type === 'msg') return tgMsg_(d);    // رسالة «تواصل مع المدرب» تذهب لتيليجرام
   const T = v => { v = String(v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
   const row = [new Date(d.at), T(String(d.sec).slice(0, 10)), T(String(d.name).slice(0, 60)), T(String(d.kind).slice(0, 30)),
     T(String(d.topic).slice(0, 120)), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, T(String(d.id).slice(0, 40)), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
@@ -38,6 +39,33 @@ function doPost(e) {
     sheet_().appendRow(row);                       // كل المحاولات
     sheet_('شعبة ' + String(d.sec).slice(0, 10)).appendRow(row); // ورقة لكل شعبة
   } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
+
+// تشغَّل مرة واحدة من المحرر بعد وضع TG_TOKEN: تتحقق من الرمز وتحفظ رقم محادثتك تلقائيًا (أرسل للبوت أي رسالة قبلها)
+function tgSetup() {
+  const P = PropertiesService.getScriptProperties();
+  const api = 'https://api.telegram.org/bot' + String(P.getProperty('TG_TOKEN') || '').trim() + '/';
+  const r = JSON.parse(UrlFetchApp.fetch(api + 'getUpdates', { muteHttpExceptions: true }).getContentText());
+  if (!r.ok) throw new Error('الرمز TG_TOKEN غير صحيح: ' + r.description);
+  const u = r.result.reverse().find(x => x.message);
+  if (!u) throw new Error('افتح البوت في تيليجرام واضغط Start وأرسل له أي رسالة، ثم شغّل tgSetup مرة ثانية');
+  P.setProperty('TG_CHAT', String(u.message.chat.id));
+  UrlFetchApp.fetch(api + 'sendMessage', { method: 'post', payload: { chat_id: u.message.chat.id, text: '✅ تم ربط البوت بمنصة رياضيات 101' } });
+  Logger.log('تم الربط. رقم المحادثة: ' + u.message.chat.id);
+}
+
+// يرسل رسالة الطالب للمدرب على تيليجرام. الرمز في: إعدادات المشروع ← خصائص النص البرمجي (TG_TOKEN)، ورقم المحادثة TG_CHAT تحفظه tgSetup
+function tgMsg_(d) {
+  const P = PropertiesService.getScriptProperties();
+  const token = P.getProperty('TG_TOKEN'), chat = P.getProperty('TG_CHAT');
+  if (!token || !chat) return ContentService.createTextOutput('no-bot');
+  const c = CacheService.getScriptCache(), dev = 'm:' + String(d.dev).slice(0, 40);
+  const n = Number(c.get(dev) || 0), all = Number(c.get('m:all') || 0);
+  if (n >= 3 || all >= 40) return ContentService.createTextOutput('limit'); // 3 لكل جهاز و40 للكل في الساعة
+  c.put(dev, String(n + 1), 3600); c.put('m:all', String(all + 1), 3600);
+  const text = '📩 رسالة من المنصة\\nالشعبة: ' + String(d.sec).slice(0, 10) + '\\nالاسم: ' + String(d.name).slice(0, 60) + '\\n\\n' + String(d.text).slice(0, 800);
+  UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage', { method: 'post', payload: { chat_id: chat, text: text }, muteHttpExceptions: true });
   return ContentService.createTextOutput('ok');
 }
 

@@ -51,7 +51,7 @@ function tgSetup() {
   const u = r.result.reverse().find(x => x.message);
   if (!u) throw new Error('افتح البوت في تيليجرام واضغط Start وأرسل له أي رسالة، ثم شغّل tgSetup مرة ثانية');
   P.setProperty('TG_CHAT', String(u.message.chat.id));
-  UrlFetchApp.fetch(api + 'sendMessage', { method: 'post', payload: { chat_id: u.message.chat.id, text: '✅ تم ربط البوت بمنصة رياضيات 101' } });
+  UrlFetchApp.fetch(api + 'sendMessage', { method: 'post', payload: { chat_id: String(u.message.chat.id), text: '✅ تم ربط البوت بمنصة رياضيات 101' } });
   Logger.log('تم الربط. رقم المحادثة: ' + u.message.chat.id);
 }
 

@@ -1,5 +1,5 @@
-// بوابة رياضيات 101 على Cloudflare: لا يُعطى أي ملف من المنصة إلا بعد كلمة مرور الشعبة أو المدرب.
-// الجلسة: ملف تعريف (cookie) موقّع بمفتاح سري AUTH_KEY (يُضبط من إعدادات العامل، وليس في الكود).
+// بوابة Math 101 على Cloudflare Pages: لا يُعطى أي ملف من المنصة إلا بعد كلمة مرور الشعبة أو المدرب.
+// الجلسة: ملف تعريف (cookie) موقّع بمفتاح سري AUTH_KEY (متغير سري في إعدادات المشروع، وليس في الكود).
 
 // SHA-256 لـ riyad101:<الشعبة>:<كلمة المرور> (نفس قيم gate.js)
 const HASHES = {
@@ -35,7 +35,7 @@ async function session(req, env) {
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const page = (body, status = 200, headers = {}) => new Response(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>رياضيات 101</title><link rel="manifest" href="/manifest.webmanifest"><style>
+const page = (body, status = 200, headers = {}) => new Response(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Math 101</title><link rel="manifest" href="/manifest.webmanifest"><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1d3a;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1d2433}
 .card{background:#fff;border-radius:18px;padding:26px 22px;width:min(92vw,380px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 h1{margin:0 0 4px;font-size:1.4rem}p{color:#5b6475;margin:0 0 16px;font-size:.92rem;line-height:1.6}
@@ -46,13 +46,12 @@ button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;backg
 </style></head><body>${body}</body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', ...headers } });
 
 const loginForm = (err = '', sec = '') => page(`<form class="card" method="post" action="/__login">
-  <div class="logo">Σ</div><h1>رياضيات 101</h1><p>المنصة خاصة بطلاب المقرر. اختر شعبتك واكتب كلمة المرور اللي أعطاك إياها المدرب.</p>
+  <div class="logo">Σ</div><h1>Math 101 · رياضيات 101</h1><p>المنصة خاصة بطلاب المقرر. اختر شعبتك واكتب كلمة المرور اللي أعطاك إياها المدرب.</p>
   <label for="s">الشعبة</label><select id="s" name="sec" required><option value="">اختر</option>${['25', '27', '28', '29', '30'].map(s => `<option value="${s}"${s === sec ? ' selected' : ''}>شعبة ${s}</option>`).join('')}<option value="trainer"${sec === 'trainer' ? ' selected' : ''}>المدرب</option></select>
   <label for="p">كلمة المرور</label><input id="p" name="pw" type="password" inputmode="text" autocomplete="current-password" required>
   <button>دخول</button>${err ? `<div class="err">${esc(err)}</div>` : ''}</form>`, err ? 401 : 200);
 
-export default {
-  async fetch(req, env) {
+async function handle(req, env, next) {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -79,19 +78,20 @@ try{localStorage.setItem('riyad101:access:v1',${JSON.stringify(acc)});${gp ? `lo
 location.replace('/');</script>`, 200, { 'Set-Cookie': `${COOKIE}=${encodeURIComponent(tok)}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax` });
     }
 
-    if (PUBLIC.some(r => r.test(path))) return env.ASSETS.fetch(req);
+    if (PUBLIC.some(r => r.test(path))) return next();
 
     const sec = await session(req, env);
     if (!sec) {
       const wantsHtml = (req.headers.get('Accept') || '').includes('text/html') || path === '/' || path.endsWith('.html');
       return wantsHtml ? loginForm() : new Response('Unauthorized', { status: 401, headers: { 'Cache-Control': 'no-store' } });
     }
-    const res = await env.ASSETS.fetch(req);
+    const res = await next();
     const out = new Response(res.body, res);
     out.headers.set('X-Frame-Options', 'DENY');
     out.headers.set('Referrer-Policy', 'no-referrer');
     out.headers.set('X-Robots-Tag', 'noindex');
     if (path.endsWith('.json') || path.startsWith('/content/')) out.headers.set('Cache-Control', 'private, no-cache');
     return out;
-  },
-};
+  }
+
+export const onRequest = ({ request, env, next }) => handle(request, env, next);

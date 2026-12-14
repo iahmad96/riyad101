@@ -8,7 +8,20 @@ import { answerMd } from '../core/checker.js';
 import { toMcq } from '../engine/to-mcq.js';
 import { recordAttempt, getName, isPending, flush } from '../core/attempts.js';
 import { syncClock, clockFresh, serverNow, now } from '../core/clock.js';
-import { OFFICIAL as X } from '../../../content/official.js';
+import { OFFICIAL, MAKEUP } from '../../../content/official.js';
+
+// هل الطالب الحالي له اختبار بديل؟ (يُحسب عند تحميل الصفحة: الاسم والشعبة من جهازه)
+const mkNorm = t => String(t || '').replace(/[\u200e\u200f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const mkEnds = t => { const w = mkNorm(t).split(' '); return w[0] + '|' + w[w.length - 1]; };
+const IS_MAKEUP = (() => {
+  try {
+    if (!MAKEUP || Date.now() > Date.parse(MAKEUP.until) + 2 * 3600e3) return false;
+    const sec = JSON.parse(localStorage.getItem('riyad101:access:v1') || 'null')?.section || '';
+    const me = localStorage.getItem('riyad101:student-name') || '';
+    return (MAKEUP.names[sec] || []).some(n => mkNorm(n) === mkNorm(me) || mkEnds(n) === mkEnds(me));
+  } catch { return false; }
+})();
+const X = IS_MAKEUP ? { ...OFFICIAL, id: MAKEUP.id, title: MAKEUP.title, units: MAKEUP.units, lessons: MAKEUP.lessons, retake: null, resit: {}, hold: [], makeup: true } : OFFICIAL;
 
 const KEY = `riyad101:official:${X.id}`;
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -65,6 +78,7 @@ export function officialStatus() {
   // فتح الاختبار يعتمد على وقت الخادم فقط: تغيير ساعة الجوال لا يفتحه قبل موعده
   const ms = clockFresh() ? serverNow() : null;
   if (ms == null) return { st: 'noclock', day };
+  if (X.makeup) return now() < Date.parse(MAKEUP.until) ? { st: 'open', day, retake: true } : { st: 'closed', day };
   if (!resitOf(sec) && isRetake()) return { st: 'open', day, retake: true };
   const t = todayKSA(ms);
   if (t < day) return { st: 'soon', day };

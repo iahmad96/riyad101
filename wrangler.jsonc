@@ -1,6 +1,6 @@
 // نشر المنصة على Cloudflare Workers: كل الملفات خلف تسجيل دخول من الخادم (worker/index.js)
 {
-  "name": "riyad101",
+  "name": "math101",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {

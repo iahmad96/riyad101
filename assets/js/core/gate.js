@@ -56,7 +56,7 @@ const shell = inner => `<div style="min-height:100vh;display:grid;place-items:ce
     <h1 style="margin:4px 0 2px">رياضيات 101</h1>
     <p class="muted small" style="margin-top:0">الرياضيات للكليات التقنية</p>${inner}</div></div>`;
 
-export function signOut() { try { localStorage.removeItem(KEY); } catch {} location.hash = '#/'; location.reload(); }
+export function signOut() { try { localStorage.removeItem(KEY); localStorage.removeItem('riyad101:grades-pw'); } catch {} if (/github\.io$/.test(location.hostname)) { location.hash = '#/'; location.reload(); } else location.href = '/__logout'; }
 
 /** يعيد true إذا سُمح بالدخول، وإلا يعرض شاشة القفل وينتظر */
 export async function gate() {

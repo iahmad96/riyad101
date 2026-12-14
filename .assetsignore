@@ -1,0 +1,11 @@
+.git
+.github
+worker
+wrangler.jsonc
+.assetsignore
+.nojekyll
+README.md
+files
+node_modules
+package.json
+package-lock.json

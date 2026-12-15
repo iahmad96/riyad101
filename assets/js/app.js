@@ -34,6 +34,14 @@ export const SECTIONS = [
   ['enrich', 'إثراء: قصة الرياضيات', 'star', 'enrich', true],
   ['admin', 'لوحة المدرب', 'shield', 'admin']
 ];
+// تقسيم الأقسام إلى مجموعات حسب ما يريد الطالب فعله (القائمة الجانبية وصفحة «المزيد»)
+export const NAV_GROUPS = [
+  ['أذاكر', ['lessons', 'foundation', 'library', 'lab', 'enrich']],
+  ['أتدرّب', ['practice', 'assignments', 'exams', 'mistakes', 'plan']],
+  ['أتابع', ['progress', 'grades', 'groups', 'contact']],
+  ['المدرب', ['class', 'attempts', 'admin']]
+];
+const NAV_GROUP_OF = Object.fromEntries(NAV_GROUPS.flatMap(([t, ids]) => ids.map(id => [id, t])));
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
@@ -44,7 +52,11 @@ const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس'
 function buildNav() {
   const side = $('#sidenav');
   const vis = SECTIONS.filter(s => !(s[4] && sectionHidden(s[0])) && (!TRAINER_ONLY.includes(s[0]) || isTrainer()) && !(isTrainer() && STUDENT_ONLY.includes(s[0])) && !(isGuest() && GUEST_HIDE.includes(s[0])));
-  side.innerHTML = vis.map(s => `${['groups', 'admin'].includes(s[0]) ? '<div class="navsep"></div>' : ''}<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`).join('');
+  const link = s => `<a class="navlink" href="#/${s[0] === 'home' ? '' : s[0]}" data-sec="${s[0]}">${icon(s[2])}<span>${s[1]}</span></a>`;
+  side.innerHTML = vis.filter(s => !NAV_GROUP_OF[s[0]]).map(link).join('') + NAV_GROUPS.map(([title, ids]) => {
+    const items = ids.map(id => vis.find(s => s[0] === id)).filter(Boolean);
+    return items.length ? `<div class="navhead">${title}</div>${items.map(link).join('')}` : '';
+  }).join('');
   $('#bottomnav').innerHTML = BOTTOM.filter(b => !(b[0] === 'exams' && sectionHidden('exams'))).map(b => `<a class="bn" href="#/${b[0] === 'home' ? '' : b[0]}" data-sec="${b[0]}">${icon(b[2])}<span>${b[1]}</span></a>`).join('');
   $('#bottomnav').style.gridTemplateColumns = `repeat(${$('#bottomnav').children.length}, 1fr)`;
 }

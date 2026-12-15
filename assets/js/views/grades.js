@@ -6,11 +6,16 @@ import { myGrades } from '../core/grades.js';
 const cell = (v, note) => v == null ? `<b class="muted" style="font-size:1rem">${esc(note || 'لم يُرصد')}</b>` : `<b style="font-size:1.6rem">${v}</b><span class="muted"> / 20</span>`;
 
 export function gradesCard(r) {
-  const tot = r.m1 != null && r.m2 != null ? r.m1 + r.m2 : null;
-  return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
-      <div class="card" style="padding:10px 4px;margin:0"><p class="muted small" style="margin:0 0 4px">الشهري الأول</p>${cell(r.m1)}</div>
-      <div class="card" style="padding:10px 4px;margin:0"><p class="muted small" style="margin:0 0 4px">الشهري الثاني</p>${cell(r.m2, r.n2 || 'لم يُرصد')}</div>
-      <div class="card" style="padding:10px 4px;margin:0"><p class="muted small" style="margin:0 0 4px">المجموع</p>${tot == null ? '<b class="muted">—</b>' : `<b style="font-size:1.6rem">${tot}</b><span class="muted"> / 40</span>`}</div>
+  const parts = [r.m1, r.m2, r.y];
+  const full = r.y != null;
+  const tot = r.m1 != null && r.m2 != null ? r.m1 + r.m2 + (r.y ?? 0) : null;
+  const max = full ? 60 : 40;
+  const box = (label, inner) => `<div class="card" style="padding:10px 4px;margin:0"><p class="muted small" style="margin:0 0 4px">${label}</p>${inner}</div>`;
+  return `<div style="display:grid;grid-template-columns:repeat(${full ? 2 : 3},1fr);gap:8px;text-align:center">
+      ${box('الشهري الأول', cell(r.m1))}
+      ${box('الشهري الثاني', cell(r.m2, r.n2 || 'لم يُرصد'))}
+      ${full ? box('أعمال السنة', cell(r.y)) : ''}
+      ${box('المجموع', tot == null ? '<b class="muted">—</b>' : `<b style="font-size:1.6rem">${tot}</b><span class="muted"> / ${max}</span>`)}
     </div>`;
 }
 
@@ -33,6 +38,6 @@ export async function fillGrades(box) {
 }
 
 export async function render(el) {
-  el.innerHTML = `<div class="page-head"><h1>درجاتي</h1><p class="muted">درجاتك في الاختبارين الشهريين.</p></div><div class="card" id="gBox"></div>`;
+  el.innerHTML = `<div class="page-head"><h1>درجاتي</h1><p class="muted">درجاتك في الاختبارين الشهريين وأعمال السنة.</p></div><div class="card" id="gBox"></div>`;
   await fillGrades(el.querySelector('#gBox'));
 }

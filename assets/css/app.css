@@ -463,3 +463,29 @@ body.class-mode { padding-bottom: 0 !important; }
 
 /* إخفاء الأسئلة أثناء الخروج من صفحة الاختبار (لا تظهر في شاشة التطبيقات المفتوحة) */
 .exam-away .qslot, .exam-away #warn { visibility: hidden; }
+
+/* ===== تبسيط تجربة الطالب ===== */
+main:focus, main:focus-visible { outline: none; } /* التركيز البرمجي على المحتوى بعد التنقل لا يحتاج إطارًا */
+.bn { font-size: .78rem; }
+.bn svg { width: 22px; height: 22px; }
+.navhead { font-weight: 600; margin-top: 8px; }
+.more-h { font-size: 1rem; margin: 18px 2px 8px; color: var(--muted); }
+.tiles-sm { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 640px) { .tiles-sm { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) { .tiles-sm { grid-template-columns: repeat(4, 1fr); } }
+.tiles-sm .tile { min-height: 0; padding: 12px; }
+.actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 900px) { .actions { grid-template-columns: repeat(4, 1fr); } }
+.act { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.act:hover { border-color: var(--green); }
+.act .ti { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.act svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.act b { display: block; font-size: .98rem; }
+.act small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.4; margin-top: 2px; }
+.quick { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+@media (min-width: 640px) { .quick { grid-template-columns: repeat(2, 1fr); } }
+.quick .btn { justify-content: flex-start; text-align: start; }
+details.custom > summary { cursor: pointer; font-weight: 600; padding: 4px 2px; list-style: none; }
+details.custom > summary::-webkit-details-marker { display: none; }
+details.custom > summary::before { content: '⚙ '; }
+details.custom[open] > summary { margin-bottom: 10px; }

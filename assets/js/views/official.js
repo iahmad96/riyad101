@@ -21,7 +21,7 @@ const IS_MAKEUP = (() => {
     return (MAKEUP.names[sec] || []).some(n => mkNorm(n) === mkNorm(me) || mkEnds(n) === mkEnds(me));
   } catch { return false; }
 })();
-const X = IS_MAKEUP ? { ...OFFICIAL, id: MAKEUP.id, title: MAKEUP.title, units: MAKEUP.units, lessons: MAKEUP.lessons, retake: null, resit: {}, hold: [], makeup: true } : OFFICIAL;
+const X = IS_MAKEUP ? { ...OFFICIAL, id: MAKEUP.id, title: MAKEUP.title, units: MAKEUP.units, lessons: MAKEUP.lessons, exclude: MAKEUP.exclude || [], retake: null, resit: {}, hold: [], makeup: true } : OFFICIAL;
 
 const KEY = `riyad101:official:${X.id}`;
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -91,7 +91,7 @@ export function officialStatus() {
 
 function buildExam() {
   const skills = [...X.units.flatMap(u => Object.values(SKILLS).filter(s => s.unit === u).map(s => s.id)),
-    ...X.lessons.flatMap(l => ALL_LESSONS.find(x => x.id === l)?.skills || [])];
+    ...X.lessons.flatMap(l => ALL_LESSONS.find(x => x.id === l)?.skills || [])].filter(id => !(X.exclude || []).includes(id));
   const qs = buildExamSet({ skills, count: X.count, mix: { 1: X.levels[1] * 100, 2: X.levels[2] * 100, 3: X.levels[3] * 100 } });
   return X.allMcq ? qs.map(toMcq) : qs;
 }

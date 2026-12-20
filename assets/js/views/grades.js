@@ -16,7 +16,7 @@ export function gradesCard(r) {
       ${box('الشهري الثاني', cell(r.m2, r.n2 || 'لم يُرصد'))}
       ${full ? box('أعمال السنة', cell(r.y)) : ''}
       ${box('المجموع', tot == null ? '<b class="muted">—</b>' : `<b style="font-size:1.6rem">${tot}</b><span class="muted"> / ${max}</span>`)}
-    </div>`;
+    </div>${r.b != null ? `<div class="card" style="padding:10px 4px;margin:8px 0 0;text-align:center"><p class="muted small" style="margin:0 0 4px">تدريب زائد</p><b dir="ltr" style="font-size:1.6rem">+${r.b}</b><span class="muted"> / 5</span><p class="muted small" style="margin:4px 0 0">على عدد التدريبات والاختبارات التجريبية: كل 5 محاولات = درجة</p></div>` : ''}`;
 }
 
 /** يرسم درجات الطالب داخل box (تُستخدم هنا وفي صفحة «المزيد») */
@@ -38,6 +38,6 @@ export async function fillGrades(box) {
 }
 
 export async function render(el) {
-  el.innerHTML = `<div class="page-head"><h1>درجاتي</h1><p class="muted">درجاتك في الاختبارين الشهريين وأعمال السنة.</p></div><div class="card" id="gBox"></div>`;
+  el.innerHTML = `<div class="page-head"><h1>درجاتي</h1><p class="muted">درجاتك في الاختبارين الشهريين وأعمال السنة والتدريب الزائد.</p></div><div class="card" id="gBox"></div>`;
   await fillGrades(el.querySelector('#gBox'));
 }

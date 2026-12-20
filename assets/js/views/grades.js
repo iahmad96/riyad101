@@ -6,17 +6,18 @@ import { myGrades } from '../core/grades.js';
 const cell = (v, note) => v == null ? `<b class="muted" style="font-size:1rem">${esc(note || 'لم يُرصد')}</b>` : `<b style="font-size:1.6rem">${v}</b><span class="muted"> / 20</span>`;
 
 export function gradesCard(r) {
-  const parts = [r.m1, r.m2, r.y];
-  const full = r.y != null;
-  const tot = r.m1 != null && r.m2 != null ? r.m1 + r.m2 + (r.y ?? 0) : null;
-  const max = full ? 60 : 40;
-  const box = (label, inner) => `<div class="card" style="padding:10px 4px;margin:0"><p class="muted small" style="margin:0 0 4px">${label}</p>${inner}</div>`;
-  return `<div style="display:grid;grid-template-columns:repeat(${full ? 2 : 3},1fr);gap:8px;text-align:center">
+  const full = r.y != null, hasB = r.b != null;
+  const tot = r.m1 != null && r.m2 != null ? r.m1 + r.m2 + (r.y ?? 0) + (r.b ?? 0) : null;
+  const max = (full ? 60 : 40) + (hasB ? 5 : 0);
+  const box = (label, inner, wide) => `<div class="card" style="padding:10px 4px;margin:0${wide ? ';grid-column:1/-1' : ''}"><p class="muted small" style="margin:0 0 4px">${label}</p>${inner}</div>`;
+  const n = (full ? 3 : 2) + (hasB ? 1 : 0);
+  return `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center">
       ${box('الشهري الأول', cell(r.m1))}
       ${box('الشهري الثاني', cell(r.m2, r.n2 || 'لم يُرصد'))}
       ${full ? box('أعمال السنة', cell(r.y)) : ''}
-      ${box('المجموع', tot == null ? '<b class="muted">—</b>' : `<b style="font-size:1.6rem">${tot}</b><span class="muted"> / ${max}</span>`)}
-    </div>${r.b != null ? `<div class="card" style="padding:10px 4px;margin:8px 0 0;text-align:center"><p class="muted small" style="margin:0 0 4px">تدريب زائد</p><b dir="ltr" style="font-size:1.6rem">+${r.b}</b><span class="muted"> / 5</span><p class="muted small" style="margin:4px 0 0">على عدد التدريبات والاختبارات التجريبية: كل 5 محاولات = درجة</p></div>` : ''}`;
+      ${hasB ? box('تدريب زائد', `<b dir="ltr" style="font-size:1.6rem">+${r.b}</b><span class="muted"> / 5</span>`) : ''}
+      ${box('المجموع', tot == null ? '<b class="muted">—</b>' : `<b style="font-size:1.6rem">${tot}</b><span class="muted"> / ${max}</span>`, n % 2 === 0)}
+    </div>${hasB ? '<p class="muted small" style="margin:6px 0 0;text-align:center">التدريب الزائد: كل 5 تدريبات أو اختبارات تجريبية = درجة، بحد أقصى 5</p>' : ''}`;
 }
 
 /** يرسم درجات الطالب داخل box (تُستخدم هنا وفي صفحة «المزيد») */

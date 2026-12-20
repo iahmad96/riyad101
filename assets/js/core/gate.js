@@ -11,7 +11,7 @@ const SECTIONS = {
   "29": "568a237777a2e1c8d0c161351402248a9eaf42b08f79474e070096b09a4c6eca",
   "30": "4597d1f0751e6b144d33bb53dec8292d9c6e6fd413a72a2e6b57b11fbba8b4be",
   "guest": "2a4a1fb4e8cdce31140a4484c7c4f5377e0d104fe7fc6c36eb1729284bad8621",
-  "trainer": "929e3f5008ba2f096e6e8d9bdabcecd722dfc20906815e12067292da9efc10f5"
+  "trainer": "0ec48567961bc759bf2e4806bee000acb3971bf93aaf4adb67d09c5373c48cdd"
 };
 
 // دخول الشعب مفتوح بدون كلمة مرور (المدرب يبقى بكلمته). اجعلها false لإرجاع كلمات المرور:

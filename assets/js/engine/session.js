@@ -17,6 +17,7 @@ export function runSession(el, qs, opts = {}) {
   let t0 = Date.now();
 
   const similar = q => {
+    if (q.remake) return q.remake();
     if (q.gen && SKILLS[q.gen.skill]) return makeQ(q.gen.skill, q.gen.level);
     if (q.src === 'book') { const b = BOOK_ALL.find(x => `book:${x[0]}:${x[1]}` === q.key); if (b) return bookQ(b); }
     return q;

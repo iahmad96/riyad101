@@ -15,13 +15,15 @@ export function render(el, _, params) {
   el.innerHTML = `
     <div class="page-head"><h1>التدريبات</h1>
     <p class="muted">بنك أسئلة مصنف حسب الوحدة والدرس والمهارة والصعوبة ونوع السؤال. الأسئلة المولدة تتغير قيمها في كل مرة مع الحفاظ على المهارة نفسها، وتمارين الحقيبة مضمّنة.</p></div>
+    <div id="pwrap">
+    ${quickStarts(params)}
     <div class="card">
       <h2>${FINAL_TITLE}</h2>
       <p class="muted small">${FINAL_COUNT} سؤالًا بشكل الاختبار: اختيار من متعدد ثم صح أو خطأ. الأسئلة تتغير في كل محاولة، ويظهر لك التصحيح بعد كل سؤال.</p>
       <details style="margin-bottom:12px"><summary>مواضيع الاختبار</summary><ul>${FINAL_TOPICS.map(([t, d]) => `<li><b>${t}:</b> ${d}</li>`).join('')}</ul></details>
       <a class="btn btn-green btn-block" href="#/practice?mode=final">ابدأ التدريب على الاختبار النهائي</a>
     </div>
-    <form class="card" id="pf">
+    <form class="card" id="pf"><details class="custom" ${params.unit || params.lesson || params.skill ? 'open' : ''}><summary>تخصيص التدريب (الوحدة، الدرس، المهارة، المستوى…)</summary>
       <div class="field"><span>الوحدة</span>
         <select class="input" name="unit"><option value="">كل الوحدات</option>${units.map(u => `<option value="${u.id}" ${params.unit === u.id ? 'selected' : ''}>الوحدة ${u.n}: ${esc(u.title)}</option>`).join('')}</select></div>
       <div class="field"><span>الدرس</span><select class="input" name="lesson"></select></div>
@@ -35,7 +37,8 @@ export function render(el, _, params) {
         <div class="field"><span>عدد الأسئلة</span><select class="input" name="count"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
       </div>
       <button class="btn btn-primary btn-block">ابدأ التدريب</button>
-    </form>
+    </details></form>
+    </div>
     <div id="sess"></div>`;
 
   const f = el.querySelector('#pf');
@@ -78,9 +81,11 @@ export function render(el, _, params) {
     }
     if (type) qs = qs.filter(q => (type === 'mcq') === (q.ans.type === 'mcq'));
     if (!qs.length) { toast('لم يتم العثور على أسئلة بهذه الخيارات. غيّر نوع السؤال أو المستوى.', 'bad'); return; }
-    f.hidden = true;
-    runSession(el.querySelector('#sess'), qs, { title: 'تدريب', record: 'تدريب', restart: () => { el.querySelector('#sess').innerHTML = ''; f.hidden = false; }, backHref: '#/practice' });
+    const wrap = el.querySelector('#pwrap');
+    wrap.hidden = true;
+    runSession(el.querySelector('#sess'), qs, { title: 'تدريب', record: 'تدريب', restart: () => { el.querySelector('#sess').innerHTML = ''; wrap.hidden = false; }, backHref: '#/practice' });
   });
+  if (params.go) f.requestSubmit(); // بدء سريع مباشرة بالاختيارات المحددة في الرابط
 }
 
 function startDaily(el) {
@@ -117,4 +122,19 @@ function startBook(el, lessonId) {
   if (!pool.length) { el.innerHTML = '<div class="empty"><h2>لا توجد تمارين</h2></div>'; return; }
   el.innerHTML = `<div class="page-head"><h1>تمارين الحقيبة: ${esc(l.title)}</h1><p class="muted">${pool.length} تمارين بترتيب الحقيبة (يتم خلط ترتيب الخيارات).</p></div><div id="sess"></div>`;
   runSession(el.querySelector('#sess'), pool.map(b => bookQ(b)), { title: 'تمارين الحقيبة', record: 'تمارين الحقيبة', backHref: `#/lesson/${lessonId}` });
+}
+
+// أزرار بدء سريع: الطالب يبدأ بضغطة واحدة، والإعدادات التفصيلية مطوية تحتها
+function quickStarts(params) {
+  if (params.unit || params.lesson || params.skill) return '';
+  const nx = nextLesson();
+  const nxOk = Object.values(SKILLS).some(s => s.lesson === nx.id && skillAllowed(s.id)); // الدرس داخل نطاق التدريبات
+  const weak = weakSkills(1).length;
+  const b = (href, text, cls = '') => `<a class="btn ${cls}" href="${href}">${text}</a>`;
+  return `<div class="card"><h2 style="margin-top:0">ابدأ بضغطة واحدة</h2><div class="quick">
+    ${nxOk ? b(`#/practice?unit=${nx.unit}&lesson=${nx.id}&go=1`, `تدرّب على درسك الحالي: ${esc(nx.title)}`, 'btn-primary') : ''}
+    ${b('#/practice?mode=daily', 'تدريب اليوم (5 أسئلة مختارة لك)', 'btn-green')}
+    ${weak ? b('#/practice?mode=weak', 'تدرّب على نقاط ضعفك') : ''}
+    ${b('#/practice?go=1&r=' + Date.now(), 'تدريب شامل سريع (10 أسئلة من كل الوحدات)')}
+  </div></div>`;
 }

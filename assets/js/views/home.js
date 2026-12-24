@@ -3,6 +3,8 @@ import { COURSE, overall, unitProgress, nextLesson, weakSkills, store, esc, md, 
 import { getConfig, sectionHidden } from '../core/config.js';
 import { today, fmtDate } from '../core/util.js';
 
+const act = (href, ic, title, sub) => `<a class="act" href="${href}"><span class="ti">${icon(ic)}</span><span><b>${title}</b><small>${sub}</small></span></a>`;
+
 export function render(el) {
   const o = overall();
   const nx = nextLesson();
@@ -18,7 +20,7 @@ export function render(el) {
   const tiles = [
     ['lab', 'مختبر الرياضيات', 'أدوات تفاعلية للتجربة', 'lab'], ['assignments', 'نماذج الواجبات', 'حل داخل الموقع أو اطبع', 'doc'],
     ['foundation', 'تأسيس الرياضيات', 'اختبار تشخيصي ومسار علاجي', 'base'], ['library', 'القوانين والملخصات', 'بطاقات مراجعة ومفضلة', 'sigma'],
-    ['mistakes', 'دفتر الأخطاء', due ? `${due} للمراجعة اليوم` : 'أخطاؤك تُسجل تلقائيًا', 'alert'], ['plan', 'خطة المذاكرة', 'خطة يومية حتى الاختبار', 'calendar']
+    ['plan', 'خطة المذاكرة', 'خطة يومية حتى الاختبار', 'calendar']
   ].filter(t => !sectionHidden(t[0]) && !(isTrainer() && ['mistakes', 'plan'].includes(t[0])));
   const T = isTrainer();
 
@@ -40,41 +42,40 @@ export function render(el) {
       <div style="min-width:0">
         <h1>${esc(COURSE.code)}</h1>
         <p>أكملت ${o.done} من ${o.total} درسًا (الإكمال يعني اجتياز الاختبار القصير بنسبة 70% فأكثر).</p>
-        <a class="btn" href="#/lesson/${nx.id}">${icon('play')} ${S.lastLesson ? 'متابعة التعلم' : 'ابدأ التعلم'}: ${esc(nx.title)}</a>
+        <a class="btn" href="#/lesson/${nx.id}">${icon('play')} ${S.lastLesson ? 'أكمل من حيث توقفت' : 'ابدأ التعلم'}: ${esc(nx.title)}</a>
       </div>
     </section>`}
 
     ${ann.map(a => `<div class="card announce"><div class="row"><b>📢 ${esc(a.title)}</b>${isTrainer() && a.sections?.length ? `<span class="muted small">(يظهر لشعبة ${a.sections.join('، ')})</span>` : ''}<span class="spacer"></span><span class="muted small">${esc(a.date || '')}</span></div><div>${md(a.body || '')}</div></div>`).join('')}
 
-    ${T || isGuest() ? '' : '<div id="homeOfficial"></div><div id="homeGroups"></div>'}
+    ${T || isGuest() ? '' : '<div id="homeOfficial"></div>'}
 
-    <form class="only-mobile card" id="homeSearch" role="search" style="padding:10px">
-      <div class="row"><input class="input" style="flex:1" type="search" placeholder="ابحث عن درس أو قانون أو مفهوم…" aria-label="بحث"><button class="btn btn-primary">بحث</button></div>
-    </form>
+    ${T ? '' : `<h2 class="more-h">ماذا تريد أن تفعل الآن؟</h2>
+    <div class="actions">
+      ${act('#/practice?mode=daily', 'bolt', dailyDone ? 'تدريب إضافي' : 'تدريب اليوم', dailyDone ? `أنجزته اليوم (${S.daily.score}/${S.daily.total})` : '5 أسئلة مختارة لك')}
+      ${sectionHidden('mistakes') ? '' : act('#/mistakes', 'alert', 'راجع أخطاءك', due ? `<b>${due}</b> سؤال مستحق اليوم` : 'أخطاؤك تُسجّل تلقائيًا')}
+      ${sectionHidden('exams') ? act('#/progress', 'chart', 'تقدمي', 'نقاط قوتك وضعفك') : act('#/exams', 'clock', 'اختبر نفسك', 'اختبار تجريبي بوقت')}
+      ${act('#/lessons', 'book', 'المقرر', `${COURSE.units.length} وحدات · ${o.total} درسًا`)}
+    </div>
 
-    ${T ? '' : `<div class="grid g2">
-      <div class="card">
-        <h2>${icon('bolt')} التدريب اليومي</h2>
-        <p class="muted small">${dailyDone ? `أنجزت تدريب اليوم (${S.daily.score}/${S.daily.total}). يمكنك التدرب مرة أخرى.` : '5 أسئلة مختارة حسب نقاط ضعفك والدرس الذي تدرسه وأخطائك المستحقة للمراجعة.'}</p>
-        <a class="btn ${dailyDone ? '' : 'btn-green'} btn-block" href="#/practice?mode=daily">${dailyDone ? 'تدريب إضافي' : 'ابدأ تدريب اليوم'}</a>
-      </div>
+    <div class="grid g2">
       <div class="card">
         <h2>${icon('chart')} آخر نتائج الاختبارات</h2>
         ${exams.length ? `<table class="tbl">${exams.map(e => `<tr><td>${esc(e.title)}</td><td><b>${e.pct}%</b></td><td class="muted small">${fmtDate(e.date)}</td></tr>`).join('')}</table>` : '<p class="muted small">لم تؤدِّ أي اختبار تجريبي بعد.</p>'}
         <a class="btn btn-sm" href="#/exams" style="margin-top:8px">الاختبارات التجريبية</a>
       </div>
-    </div>
 
     <div class="card">
       <h2>${icon('alert')} مهارات تحتاج إلى مراجعة</h2>
       ${weak.length ? weak.map(w => `<div class="skillbar"><a href="${skillLink(w.id)}">${esc(w.s.name)}</a>${pctBar(w.m, w.m < 50 ? 'mastery-0' : 'mastery-1')}<b>${w.m}%</b></div>`).join('') + `<a class="btn btn-sm" style="margin-top:8px" href="#/practice?mode=weak">تدرّب على نقاط الضعف</a>`
         : `<p class="muted small">ستظهر هنا المهارات الأضعف بعد حلّك لبعض التدريبات. ${S.diagnostic ? '' : 'يمكنك البدء بـ <a href="#/foundation">الاختبار التشخيصي</a> لمعرفة مستواك في المهارات الأساسية.'}</p>`}
-      ${due ? `<p class="small" style="margin-top:8px">لديك <b>${due}</b> سؤال في <a href="#/mistakes">دفتر الأخطاء</a> مستحق للمراجعة اليوم.</p>` : ''}
+    </div>
     </div>`}
+    ${T || isGuest() ? '' : '<div id="homeGroups"></div>'}
 
     ${(cfg.attachments || []).length ? `<div class="card"><h2>${icon('doc')} ملفات من المدرب</h2><ul>${cfg.attachments.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a></li>`).join('')}</ul></div>` : ''}
     <h2 style="margin-top:18px">الوصول السريع</h2>
-    <div class="grid g3" style="margin-bottom:16px">${tiles.map(t => `<a class="tile" href="#/${t[0]}"><span class="ti">${icon(t[3])}</span><b>${t[1]}</b><small>${t[2]}</small></a>`).join('')}</div>
+    <div class="tiles-sm" style="margin-bottom:16px">${tiles.map(t => `<a class="tile" href="#/${t[0]}"><span class="ti">${icon(t[3])}</span><b>${t[1]}</b><small>${t[2]}</small></a>`).join('')}</div>
 
     <h2>الوحدات</h2>
     <div class="grid g2">${COURSE.units.map(u => { const p = unitProgress(u); return `
@@ -107,7 +108,4 @@ export function render(el) {
     hg.innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">${icon('trophy')} مسابقة المجموعات · شعبة ${esc(sec)}</h2><span class="spacer"></span><a class="small" href="#/groups">التفاصيل</a></div>${boardHTML(G.totals(data, sec))}</div>`;
   }).catch(() => {});
 
-  el.querySelector('#homeSearch')?.addEventListener('submit', e => {
-    e.preventDefault(); const q = e.target.querySelector('input').value.trim(); if (q) location.hash = `#/search?q=${encodeURIComponent(q)}`;
-  });
 }

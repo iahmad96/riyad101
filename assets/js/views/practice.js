@@ -1,12 +1,14 @@
 import { COURSE, ALL_LESSONS, lessonById, SKILLS, store, esc, nextLesson, weakSkills } from './_shared.js';
 import { buildSet, makeQ, bookQ, bookBySkills, bookByUnit, skillsOfUnit, customQs, skillAllowed, skillTitle } from '../engine/bank.js';
 import { runSession } from '../engine/session.js';
+import { buildFinalSet, FINAL_TITLE, FINAL_TOPICS, FINAL_COUNT } from '../engine/final-set.js';
 import { shuffle, today, LEVELS, pick, toast } from '../core/util.js';
 
 export function render(el, _, params) {
   // أوضاع مباشرة
   if (params.mode === 'daily') return startDaily(el);
   if (params.mode === 'weak') return startWeak(el);
+  if (params.mode === 'final') return startFinal(el);
   if (params.book) return startBook(el, params.book);
 
   const units = COURSE.units;
@@ -15,6 +17,12 @@ export function render(el, _, params) {
     <p class="muted">بنك أسئلة مصنف حسب الوحدة والدرس والمهارة والصعوبة ونوع السؤال. الأسئلة المولدة تتغير قيمها في كل مرة مع الحفاظ على المهارة نفسها، وتمارين الحقيبة مضمّنة.</p></div>
     <div id="pwrap">
     ${quickStarts(params)}
+    <div class="card">
+      <h2>${FINAL_TITLE}</h2>
+      <p class="muted small">${FINAL_COUNT} سؤالًا بشكل الاختبار: اختيار من متعدد ثم صح أو خطأ. الأسئلة تتغير في كل محاولة، ويظهر لك التصحيح بعد كل سؤال.</p>
+      <details style="margin-bottom:12px"><summary>مواضيع الاختبار</summary><ul>${FINAL_TOPICS.map(([t, d]) => `<li><b>${t}:</b> ${d}</li>`).join('')}</ul></details>
+      <a class="btn btn-green btn-block" href="#/practice?mode=final">ابدأ التدريب على الاختبار النهائي</a>
+    </div>
     <form class="card" id="pf"><details class="custom" ${params.unit || params.lesson || params.skill ? 'open' : ''}><summary>تخصيص التدريب (الوحدة، الدرس، المهارة، المستوى…)</summary>
       <div class="field"><span>الوحدة</span>
         <select class="input" name="unit"><option value="">كل الوحدات</option>${units.map(u => `<option value="${u.id}" ${params.unit === u.id ? 'selected' : ''}>الوحدة ${u.n}: ${esc(u.title)}</option>`).join('')}</select></div>
@@ -92,6 +100,12 @@ function startDaily(el) {
     title: 'تدريب اليوم', record: 'تدريب يومي', backHref: '#/',
     onFinish: r => { store.state.daily = { date: today(), score: r.correct, total: r.total }; store.save(); }
   });
+}
+
+function startFinal(el) {
+  el.innerHTML = `<div class="page-head"><h1>${FINAL_TITLE}</h1><p class="muted">${FINAL_COUNT} سؤالًا من جميع مواضيع الاختبار. اختر الإجابة ثم اضغط «تحقّق».</p></div><div id="sess"></div>`;
+  const start = () => runSession(el.querySelector('#sess'), buildFinalSet(), { title: FINAL_TITLE, record: 'تدريب', topic: FINAL_TITLE, restart: start, backHref: '#/practice' });
+  start();
 }
 
 function startWeak(el) {

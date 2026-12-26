@@ -12,7 +12,7 @@ import { flush as flushAttempts } from './core/attempts.js';
 // أقسام شخصية للطالب (تقدمه وأخطاؤه وخطته) لا تظهر للمدرب
 export const STUDENT_ONLY = ['mistakes', 'plan', 'progress', 'grades', 'contact'];
 // أقسام للمدرب فقط
-export const TRAINER_ONLY = ['admin', 'class', 'attempts'];
+export const TRAINER_ONLY = ['admin', 'class', 'attempts', 'survey'];
 export const GUEST_HIDE = ['official', 'grades', 'groups', 'contact'];
 export const SECTIONS = [
   ['home', 'الرئيسية', 'home', 'home'],
@@ -28,6 +28,7 @@ export const SECTIONS = [
   ['groups', 'مسابقة المجموعات', 'trophy', 'groups'],
   ['class', 'وضع العرض في القاعة', 'screen', 'class'],
   ['attempts', 'محاولات الطلاب', 'doc', 'attempts'],
+  ['survey', 'نتائج الاستبيان', 'chart', 'survey'],
   ['grades', 'درجاتي', 'star', 'grades'],
   ['contact', 'تواصل مع المدرب', 'send', 'contact'],
   ['progress', 'تقدمي', 'chart', 'progress'],
@@ -39,13 +40,13 @@ export const NAV_GROUPS = [
   ['أذاكر', ['lessons', 'foundation', 'library', 'lab', 'enrich']],
   ['أتدرّب', ['practice', 'assignments', 'exams', 'mistakes', 'plan']],
   ['أتابع', ['progress', 'grades', 'groups', 'contact']],
-  ['المدرب', ['class', 'attempts', 'admin']]
+  ['المدرب', ['class', 'attempts', 'survey', 'admin']]
 ];
 const NAV_GROUP_OF = Object.fromEntries(NAV_GROUPS.flatMap(([t, ids]) => ids.map(id => [id, t])));
 const ROUTES = {
   '': 'home', home: 'home', lessons: 'lessons', lesson: 'lesson', lab: 'lab', practice: 'practice', assignments: 'assignments',
   exams: 'exams', foundation: 'foundation', library: 'library', mistakes: 'mistakes', plan: 'plan', progress: 'progress',
-  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts', official: 'official', grades: 'grades', contact: 'contact'
+  admin: 'admin', search: 'search', more: 'more', enrich: 'enrich', groups: 'groups', class: 'class', attempts: 'attempts', survey: 'survey', official: 'official', grades: 'grades', contact: 'contact'
 };
 const BOTTOM = [['home', 'الرئيسية', 'home'], ['lessons', 'الدروس', 'book'], ['practice', 'التدريب', 'pencil'], ['exams', 'الاختبارات', 'clock'], ['more', 'المزيد', 'grid']];
 

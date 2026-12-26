@@ -1,9 +1,10 @@
 // محاولات الطلاب (للمدرب): قراءة المحاولات من Google Sheet الخاص بالمدرب
 import { esc, icon } from './_shared.js';
 import { toast, fmtDate, download } from '../core/util.js';
+import { SURVEY_COLS } from '../../../content/survey.js';
 import { configured, getKey, setKey, fetchAttempts } from '../core/attempts.js';
 
-const SECS = ['25', '27', '28', '29', '30'];
+export const SECS = ['25', '27', '28', '29', '30'];
 // أنواع المحاولات للفرز
 const KINDS = [
   ['', 'الكل'],
@@ -30,6 +31,7 @@ function sheet_(name) {
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   if (d.type === 'msg') return tgMsg_(d);    // رسالة «تواصل مع المدرب» تذهب لتيليجرام
+  if (d.type === 'survey') return survey_(d); // الاستبيان: ورقة مستقلة بدون أسماء
   const T = v => { v = String(v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
   const row = [new Date(d.at), T(String(d.sec).slice(0, 10)), T(String(d.name).slice(0, 60)), T(String(d.kind).slice(0, 30)),
     T(String(d.topic).slice(0, 120)), Number(d.correct) || 0, Number(d.total) || 0, Number(d.pct) || 0, Number(d.secs) || 0, T(String(d.id).slice(0, 40)), d.leaves === '' ? '' : Number(d.leaves) || 0, d.away === '' ? '' : Number(d.away) || 0];
@@ -39,6 +41,29 @@ function doPost(e) {
     sheet_().appendRow(row);                       // كل المحاولات
     sheet_('شعبة ' + String(d.sec).slice(0, 10)).appendRow(row); // ورقة لكل شعبة
   } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
+
+// ===== الاستبيان (بدون أسماء) =====
+const SURVEY_COLS = ${JSON.stringify(SURVEY_COLS)};
+const SURVEY_N = ${SURVEY_COLS.length - 5}; // عدد أسئلة الاختيار
+
+function surveySheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('الاستبيان');
+  if (!sh) { sh = ss.insertSheet('الاستبيان'); sh.appendRow(SURVEY_COLS); sh.setFrozenRows(1); }
+  return sh;
+}
+
+function survey_(d) {
+  const T = v => { v = String(v == null ? '' : v).slice(0, 500); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
+  const a = [], x = [];
+  for (let i = 0; i < SURVEY_N; i++) { const n = Number((d.a || [])[i]); a.push(n >= 1 && n <= 5 ? n : ''); }
+  for (let i = 0; i < 2; i++) x.push(T((d.x || [])[i]));
+  const row = [T(String(d.day).slice(0, 10)), T(String(d.sec).slice(0, 10))].concat(a, x, [T(String(d.id).slice(0, 40))]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { surveySheet_().appendRow(row); } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
 }
 
@@ -72,6 +97,11 @@ function tgMsg_(d) {
 function doGet(e) {
   const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   if (e.parameter.key !== KEY) return out({ error: 'key' });
+  if (e.parameter.what === 'survey') {
+    const s = surveySheet_().getDataRange().getValues();
+    s.shift();
+    return out({ survey: s.map(r => ({ sec: String(r[1]), a: r.slice(2, 2 + SURVEY_N), x: r.slice(2 + SURVEY_N, 4 + SURVEY_N), id: r[4 + SURVEY_N] })) });
+  }
   const v = sheet_().getDataRange().getValues();
   v.shift();
   return out({ rows: v.map(r => ({ at: r[0] instanceof Date ? r[0].getTime() : r[0], sec: String(r[1]), name: r[2], kind: r[3], topic: r[4], correct: r[5], total: r[6], pct: r[7], secs: r[8], id: r[9], leaves: r[10], away: r[11] })) });
@@ -144,11 +174,25 @@ export async function render(el, _parts, params = {}) {
   body.querySelector('#lk').addEventListener('click', e => { e.preventDefault(); setKey(''); render(el, _parts, params); });
 }
 
-function keyForm(body, done) {
+export function keyForm(body, done) {
   body.innerHTML = `<form class="card" id="kf" style="max-width:520px"><h2>كلمة سر المحاولات</h2>
     <p class="muted small">نفس الكلمة التي وضعتها في KEY داخل كود Apps Script. تُحفظ في هذا الجهاز فقط.</p>
     <input class="input" name="k" type="password" required style="width:100%;margin:6px 0 12px"><button class="btn btn-primary">دخول</button></form>`;
   body.querySelector('#kf').addEventListener('submit', e => { e.preventDefault(); setKey(e.target.k.value); done(); });
+}
+
+/** خطوات تحديث كود Apps Script الحالي (نفس الرابط) */
+export function codeCard(body) {
+  body.innerHTML = `<div class="card"><h2>حدّث كود Apps Script أولًا</h2>
+    <ol class="small" style="line-height:2">
+      <li>افتح جدول «محاولات رياضيات 101»، ثم <b>Extensions ← Apps Script</b>.</li>
+      <li>انسخ قيمة <b>KEY</b> الحالية عندك.</li>
+      <li>استبدل الكود كله بالكود التالي، وارجع حط نفس <b>KEY</b>، ثم احفظ.</li>
+      <li><b>Deploy ← Manage deployments</b>، ثم علامة القلم، ثم <b>Version: New version</b>، ثم <b>Deploy</b>. كذا يبقى الرابط نفسه.</li>
+    </ol>
+    <div class="row"><b class="small">الكود</b><span class="spacer"></span><button class="btn btn-sm" id="cp">نسخ الكود</button></div>
+    <pre class="code" dir="ltr" style="max-height:260px;overflow:auto;font-size:.75rem;background:var(--surface-2);padding:10px;border-radius:10px">${esc(SCRIPT)}</pre></div>`;
+  bindCopy(body);
 }
 
 function bindCopy(root) {

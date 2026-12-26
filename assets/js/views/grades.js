@@ -2,6 +2,8 @@
 import { esc, toast } from '../core/util.js';
 import { currentSection, setGradesPw } from '../core/gate.js';
 import { myGrades } from '../core/grades.js';
+import { surveyDue } from '../core/survey.js';
+import { surveyForm } from './survey.js';
 
 const cell = (v, note) => v == null ? `<b class="muted" style="font-size:1rem">${esc(note || 'لم يُرصد')}</b>` : `<b style="font-size:1.6rem">${v}</b><span class="muted"> / 20</span>`;
 
@@ -20,17 +22,23 @@ export function gradesCard(r) {
     </div>${hasB ? '<p class="muted small" style="margin:6px 0 0;text-align:center">التدريب الزائد: كل 5 تدريبات أو اختبارات تجريبية = درجة، بحد أقصى 5</p>' : ''}`;
 }
 
-/** يرسم درجات الطالب داخل box (تُستخدم هنا وفي صفحة «المزيد») */
-export async function fillGrades(box) {
+/** يرسم درجات الطالب داخل box (تُستخدم هنا وفي صفحة «المزيد»). short: رابط للاستبيان بدل النموذج كاملًا */
+export async function fillGrades(box, short = false) {
   box.innerHTML = '<p class="muted small">جاري تحميل درجاتك…</p>';
   const g = await myGrades();
+  // الدرجة لا تظهر حتى يجاوب الطالب على الاستبيان
+  if (g.st === 'ok' && surveyDue()) {
+    if (short) box.innerHTML = '<p class="small">درجتك جاهزة. جاوب على استبيان قصير بدون اسمك وتظهر لك مباشرة.</p><a class="btn btn-primary" href="#/grades">ابدأ الاستبيان</a>';
+    else surveyForm(box, () => { fillGrades(box); window.scrollTo(0, 0); });
+    return;
+  }
   if (g.st === 'ok') { box.innerHTML = gradesCard(g.r) + `<p class="small muted">إن كانت لديك ملاحظة على درجتك فراجع المدرب.</p>`; return; }
   if (g.st === 'none') { box.innerHTML = `<p class="small">لم نجد درجة باسم «${esc(g.name)}» في شعبة ${esc(currentSection())}. تأكد أن اسمك مكتوب كما سجّلته في الاختبار (تقدر تعدله من صفحة «المزيد»)، أو راجع المدرب.</p>`; return; }
   if (g.st === 'pw') {
     box.innerHTML = `<p class="small">لعرض درجاتك اكتب كلمة مرور شعبتك مرة واحدة.</p><form class="row" style="gap:8px"><input class="input" type="password" inputmode="numeric" dir="ltr" autocomplete="off" style="flex:1;text-align:center"><button class="btn btn-primary">عرض</button></form>`;
     box.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault();
-      if (await setGradesPw(currentSection(), e.target.querySelector('input').value)) fillGrades(box);
+      if (await setGradesPw(currentSection(), e.target.querySelector('input').value)) fillGrades(box, short);
       else toast('كلمة المرور غير صحيحة لهذه الشعبة', 'bad');
     });
     return;

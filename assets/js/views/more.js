@@ -12,12 +12,12 @@ export function render(el) {
     ${isTrainer() || isGuest() ? '' : '<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">درجاتي</h3><div id="myGrades"></div></div>'}
     ${NAV_GROUPS.map(([title, ids]) => { const items = ids.map(id => list.find(s => s[0] === id)).filter(Boolean); return items.length ? `<h2 class="more-h">${title}</h2><div class="tiles-sm">${items.map(s => `<a class="tile" href="#/${s[0]}"><span class="ti">${icon(s[2])}</span><b>${s[1]}</b></a>`).join('')}</div>` : ''; }).join('')}
     <p style="margin-top:18px;text-align:center"><button class="btn btn-ghost" id="signOut">تسجيل الخروج (للدخول بشعبة أخرى أو بصفة المدرب)</button></p>`;
-  const gb = el.querySelector('#myGrades'); if (gb) import('./grades.js').then(m => m.fillGrades(gb));
+  const gb = el.querySelector('#myGrades'); if (gb) import('./grades.js').then(m => m.fillGrades(gb, true));
   el.querySelector('#nmEdit')?.addEventListener('click', e => { e.preventDefault(); el.querySelector('#nmForm').hidden = false; });
   el.querySelector('#nmForm')?.addEventListener('submit', e => {
     e.preventDefault(); const v = e.target.n.value.trim();
     if (v.split(/\s+/).length < 2) return toast('اكتب اسمك الثنائي أو الثلاثي', 'bad');
-    setName(v); el.querySelector('#nmShow').textContent = v; e.target.hidden = true; toast('تم تغيير الاسم', 'ok'); if (gb) import('./grades.js').then(m => m.fillGrades(gb));
+    setName(v); el.querySelector('#nmShow').textContent = v; e.target.hidden = true; toast('تم تغيير الاسم', 'ok'); if (gb) import('./grades.js').then(m => m.fillGrades(gb, true));
   });
   el.querySelector('#signOut').addEventListener('click', () => { if (confirm('تسجيل الخروج؟ تقدمك محفوظ على هذا الجهاز ولن يُحذف.')) signOut(); });
 }

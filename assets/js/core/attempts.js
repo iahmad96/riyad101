@@ -38,10 +38,12 @@ export const isPending = id => readQ().some(x => x.id === id);
 export function recordAttempt({ kind, topic, correct, total, secs, leaves = '', away = '' }) {
   if (isTrainer() || isGuest()) return;
   const a = { id: uid(), at: Date.now(), sec: currentSection() || '', name: getName() || 'بدون اسم', kind, topic: String(topic || '').slice(0, 120), correct, total, pct: total ? Math.round(correct / total * 100) : 0, secs: Math.round(secs || 0), leaves, away };
-  writeQ([...readQ(), a]);
-  flush();
+  enqueue(a);
   return a.id;
 }
+
+/** يضيف عنصرًا لقائمة الإرسال (تُرسل فورًا، أو لاحقًا عند عودة الإنترنت) */
+export function enqueue(item) { writeQ([...readQ(), item]); flush(); }
 
 let flushing = false;
 export async function flush() {
